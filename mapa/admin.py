@@ -6,7 +6,7 @@ from .models import Ponto, Relato
 class PontoAdmin(admin.ModelAdmin):
     list_display = ("nome", "bairro", "tipo", "status", "criado_em")
     list_filter = ("status", "tipo")
-    search_fields = ("nome", "bairro")
+    search_fields = ("nome", "bairro", "endereco")
     actions = ["aprovar", "rejeitar"]
 
     @admin.action(description="Aprovar selecionados")

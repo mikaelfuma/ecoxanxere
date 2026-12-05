@@ -61,7 +61,8 @@ main {
 }
 
 #sidebar {
-  width: 320px;
+  width: 400px;
+  order: -1; /* lista do lado esquerdo, mapa à direita */
   flex: none;
   overflow-y: auto;
   display: flex;

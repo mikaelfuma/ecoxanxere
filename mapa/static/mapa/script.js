@@ -170,18 +170,22 @@ function popupEl(p) {
   const rota = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
   const tel = p.telefone ? `<a href="tel:${esc(p.telefone.replace(/[^\d+]/g, ''))}">${esc(p.telefone)}</a>` : '';
   const linhas = [
+    p.endereco && `<li><span>Endereço</span>${esc(p.endereco)}</li>`,
     p.horario && `<li><span>Horário</span>${esc(p.horario)}</li>`,
     tel && `<li><span>Telefone</span>${tel}</li>`,
+    p.email && `<li><span>E-mail</span><a href="mailto:${esc(p.email)}">${esc(p.email)}</a></li>`,
     p.aceita && `<li><span>Aceita</span>${esc(p.aceita)}</li>`
   ].filter(Boolean).join('');
   const verificado = p.verificado_em ? `<p class="popup-verificado">Verificado em ${dataBR(p.verificado_em)}</p>` : '';
   const faixa = admin && p.status && p.status !== 'aprovado'
     ? `<div class="faixa-status faixa-${p.status}">${STATUS_NOME[p.status]} — não aparece para o público</div>` : '';
+  const dup = admin && p.duplicado_de && p.duplicado_de.length
+    ? `<div class="faixa-status faixa-rejeitado">Possível duplicado de: ${esc(p.duplicado_de.join(', '))}</div>` : '';
 
   const el = document.createElement('div');
   el.className = 'popup-card';
   el.innerHTML = `
-    ${faixa}
+    ${faixa}${dup}
     ${midiaHtml(p, 'midia-wrap', 'popup-media-icone', 'popup-media', 30)}
     <div class="popup-body">
       <span class="badge" style="background:${cor}17;color:${cor};">${NOMES_TIPO[p.tipo]}</span>
@@ -213,15 +217,33 @@ function acaoBtn(classe, titulo, texto, fn) {
   return b;
 }
 
+// foto do card: a do ponto ou, se não houver, a imagem padrão da categoria
+const IMAGEM_PADRAO = (tipo) => `/static/mapa/imagens/${tipo}.jpg`;
+const ICO_LOCAL = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+const ICO_TEL = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>';
+const ICO_EMAIL = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>';
+
 function itemListaEl(p, aoClicar) {
   const cor = CORES[p.tipo];
   const li = document.createElement('li');
-  li.innerHTML = `${midiaHtml(p, 'thumb-wrap', 'thumb', 'thumb thumb-img', 20)}
+  li.className = 'card-ponto';
+  const foto = p.imagem || IMAGEM_PADRAO(p.tipo);
+  const telLimpo = p.telefone ? p.telefone.replace(/[^\d+]/g, '') : '';
+  const contatos = [
+    p.endereco && `<span class="contato">${ICO_LOCAL}<span>${esc(p.endereco)}</span></span>`,
+    p.telefone && `<a class="contato" href="tel:${esc(telLimpo)}">${ICO_TEL}<span>${esc(p.telefone)}</span></a>`,
+    p.email && `<a class="contato" href="mailto:${esc(p.email)}">${ICO_EMAIL}<span>${esc(p.email)}</span></a>`,
+  ].filter(Boolean).join('');
+  li.innerHTML = `<div class="card-foto" style="background:${cor}17;">
+      <img src="${esc(foto)}" alt="${esc(p.nome)}" loading="lazy" onerror="this.remove()">
+    </div>
     <div class="info">
       <b>${esc(p.nome)}</b>
-      <span class="local">${esc(p.bairro)}${distKm(p) != null ? ` · <span class="dist">a ${fmtDist(distKm(p))}</span>` : ''}</span>
+      <span class="local">${esc(p.bairro)} · Xanxerê${distKm(p) != null ? ` · <span class="dist">a ${fmtDist(distKm(p))}</span>` : ''}</span>
+      ${contatos ? `<div class="contatos">${contatos}</div>` : ''}
       <span class="badge" style="background:${cor}17;color:${cor};">${NOMES_TIPO[p.tipo]}</span>
       ${admin && p.status !== 'aprovado' ? `<span class="badge-status badge-${p.status}">${STATUS_NOME[p.status]}</span>` : ''}
+      ${admin && p.duplicado_de && p.duplicado_de.length ? `<span class="badge-status badge-duplicado" title="Perto de: ${esc(p.duplicado_de.join(', '))}">Possível duplicado</span>` : ''}
     </div>`;
   if (admin) {
     const acoes = document.createElement('div');
@@ -231,6 +253,7 @@ function itemListaEl(p, aoClicar) {
     acoes.appendChild(acaoBtn('editar', 'Editar', '✎', () => abrirEditor(p)));
     li.appendChild(acoes);
   }
+  li.querySelectorAll('a.contato').forEach(a => a.addEventListener('click', (e) => e.stopPropagation()));
   li.addEventListener('click', aoClicar);
   li.setAttribute('tabindex', '0');
   li.addEventListener('keydown', (e) => { if (e.key === 'Enter') aoClicar(); });
@@ -323,39 +346,10 @@ document.getElementById('filtro-status').addEventListener('change', (e) => {
   aplicarFiltros();
 });
 
-// Abrir lista pelo botão do cabeçalho
+// Abrir/fechar lista no celular
 document.getElementById('btn-lista').addEventListener('click', () => {
   sidebar.classList.add('aberta');
-  document.getElementById('btn-lista').setAttribute('aria-expanded', 'true');
   campoBusca.focus();
-});
-
-// Botão flutuante do mapa
-const btnMapaPontos = document.getElementById('btn-mapa-pontos');
-
-btnMapaPontos.addEventListener('click', () => {
-  sidebar.classList.add('aberta');
-  document.getElementById('btn-lista').setAttribute('aria-expanded', 'true');
-  btnMapaPontos.classList.add('oculto');
-  campoBusca.focus();
-});
-
-// Fechar lista
-document.getElementById('fechar-lista').addEventListener('click', () => {
-  sidebar.classList.remove('aberta');
-  document.getElementById('btn-lista').setAttribute('aria-expanded', 'false');
-});
-
-// Fechar painel de pontos ao clicar no mapa
-map.getContainer().addEventListener('click', () => {
-  sidebar.classList.remove('aberta');
-  document.getElementById('btn-lista').setAttribute('aria-expanded', 'false');
-});
-
-// Clicar no mapa faz o botão voltar em formato compacto
-map.on('click', () => {
-  btnMapaPontos.classList.remove('oculto');
-  btnMapaPontos.classList.add('compacto');
 });
 document.getElementById('fechar-lista').addEventListener('click', () => sidebar.classList.remove('aberta'));
 
@@ -391,6 +385,7 @@ document.getElementById('form-ponto').addEventListener('submit', async (e) => {
   const form = new FormData();
   form.append('nome', document.getElementById('nome').value);
   form.append('bairro', document.getElementById('bairro').value || 'Xanxerê');
+  form.append('endereco', document.getElementById('endereco').value);
   form.append('tipo', tipo);
   form.append('lat', pontoTemp.lat);
   form.append('lng', pontoTemp.lng);
@@ -406,7 +401,6 @@ document.getElementById('form-ponto').addEventListener('submit', async (e) => {
   document.querySelectorAll('.tipo-opcao').forEach(b => b.classList.remove('selecionada'));
   document.getElementById('tipo-selecionado').value = '';
   document.getElementById('dica').textContent = 'Sugestão enviada! Ela vai aparecer no mapa assim que for aprovada pela administração. Clique no mapa para enviar outra.';
-alert('Sugestão enviada com sucesso! Aguarde a aprovação da administração.');
 });
 
 const gradeTipos = document.getElementById('grade-tipos');
@@ -433,15 +427,8 @@ function atualizarModoAdmin() {
   document.body.classList.toggle('modo-admin', admin);
   document.getElementById('barra-admin').hidden = !admin;
   document.getElementById('add-ponto').hidden = admin;
-
-  // Mostra o botão somente para administradores autenticados
-  btnLogin.hidden = !admin;
-  btnLogin.textContent = 'Sair da administração';
-
-  if (!admin) {
-    statusAtivo = 'todos';
-    document.getElementById('filtro-status').value = 'todos';
-  }
+  btnLogin.textContent = admin ? 'Sair da administração' : 'Área da administração';
+  if (!admin) { statusAtivo = 'todos'; document.getElementById('filtro-status').value = 'todos'; }
 }
 
 btnLogin.addEventListener('click', async () => {
@@ -496,6 +483,8 @@ function abrirEditor(p) {
   f('f-id').value = novo ? '' : p.id;
   f('f-nome').value = novo ? '' : p.nome;
   f('f-bairro').value = novo ? '' : p.bairro;
+  f('f-endereco').value = novo ? '' : (p.endereco || '');
+  f('f-email').value = novo ? '' : (p.email || '');
   f('f-tipo').value = novo ? 'pilhas' : p.tipo;
   f('f-horario').value = novo ? '' : p.horario;
   f('f-telefone').value = novo ? '' : p.telefone;
@@ -531,6 +520,8 @@ formEditor.addEventListener('submit', async (e) => {
   form.append('id', f('f-id').value);
   form.append('nome', f('f-nome').value);
   form.append('bairro', f('f-bairro').value || 'Xanxerê');
+  form.append('endereco', f('f-endereco').value);
+  form.append('email', f('f-email').value);
   form.append('tipo', f('f-tipo').value);
   form.append('horario', f('f-horario').value);
   form.append('telefone', f('f-telefone').value);

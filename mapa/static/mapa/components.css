@@ -89,12 +89,12 @@
 .chip:hover { border-color: var(--primary); transform: translateY(-1px); }
 
 .chip.active {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--bg);
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
-.chip.active .chip-dot { box-shadow: 0 0 0 2px rgba(255,255,255,0.5); }
+.chip.active .chip-dot { box-shadow: 0 0 0 2px var(--surface); }
 
 .chip-dot {
   width: 8px;
@@ -113,8 +113,8 @@
 }
 
 .chip.active .chip-contagem {
-  background: rgba(0,0,0,0.12);
-  color: var(--bg);
+  background: var(--primary);
+  color: var(--primary-ink);
 }
 
 /* ---------- Mapa / popups ---------- */
@@ -324,6 +324,70 @@
   margin-bottom: 0.32rem;
 }
 
+/* ---------- Card do ponto (foto grande + contatos) ---------- */
+
+#lista-pontos li.card-ponto {
+  align-items: stretch;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  min-height: 120px;
+}
+
+.card-foto {
+  width: 120px;
+  flex: none;
+  position: relative;
+}
+
+.card-foto img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+#lista-pontos li.card-ponto .info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0.65rem 0.75rem;
+}
+
+#lista-pontos li.card-ponto .info b { font-size: 0.92rem; white-space: normal; }
+
+.contatos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0.1rem 0 0.45rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.contato {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  line-height: 1.3;
+  color: var(--ink);
+  text-decoration: none;
+  min-width: 0;
+}
+
+.contato svg { flex: none; margin-top: 0.1rem; color: var(--ink-soft); }
+.contato span { overflow-wrap: anywhere; }
+a.contato:hover span { color: var(--primary); text-decoration: underline; }
+
+#lista-pontos li.card-ponto .acoes { padding: 0.5rem 0.5rem 0.5rem 0; }
+
+@media (max-width: 768px) {
+  .card-foto { width: 96px; }
+}
+
 /* ---------- Adicionar ponto ---------- */
 
 #add-ponto {
@@ -424,56 +488,33 @@
 .grade-tipos {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
+  gap: 0.4rem;
 }
 
-#form-ponto .grade-tipos .tipo-opcao {
+.tipo-opcao {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  width: 100%;
-  min-height: 82px;
-  padding: 0.7rem 0.4rem;
-  border: 2px solid var(--line);
+  gap: 0.3rem;
+  padding: 0.55rem 0.3rem;
   border-radius: var(--radius-sm);
+  border: 1.5px solid var(--line);
   background: var(--surface);
-  color: var(--ink);
+  color: var(--ink-soft);
   font-family: var(--font-body);
-  font-size: 0.72rem;
+  font-size: 0.66rem;
   font-weight: 600;
   text-align: center;
   line-height: 1.2;
   cursor: pointer;
-  transition: 0.2s ease;
 }
 
-#form-ponto .grade-tipos .tipo-opcao svg {
-  color: var(--cor-tipo);
-  flex-shrink: 0;
-}
+.tipo-opcao svg { color: var(--cor-tipo); }
 
-#form-ponto .grade-tipos .tipo-opcao:hover {
+.tipo-opcao.selecionada {
   border-color: var(--cor-tipo);
-  background: color-mix(in srgb, var(--cor-tipo) 10%, var(--surface));
-  transform: translateY(-2px);
-}
-
-#form-ponto .grade-tipos .tipo-opcao.selecionada {
-  background: var(--cor-tipo);
-  border-color: var(--cor-tipo);
-  color: #ffffff;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
-}
-
-#form-ponto .grade-tipos .tipo-opcao.selecionada svg {
-  color: #ffffff;
-}
-
-#form-ponto .grade-tipos .tipo-opcao:focus-visible {
-  outline: 3px solid var(--primary);
-  outline-offset: 3px;
+  background: color-mix(in srgb, var(--cor-tipo) 10%, white);
+  color: var(--ink);
 }
 
 /* ---------- Acessibilidade ---------- */
@@ -566,8 +607,8 @@
   font-size: 0.85rem; font-weight: 700; cursor: pointer;
   background: var(--bg); color: var(--ink-soft);
 }
-.acao.aprovar { background: rgba(110,231,183,0.16); color: var(--primary); }
-.acao.aprovar:hover { background: rgba(110,231,183,0.28); }
+.acao.aprovar { background: rgba(0,128,9,0.12); color: #008009; }
+.acao.aprovar:hover { background: rgba(0,128,9,0.22); }
 .acao.rejeitar { background: rgba(255,93,115,0.16); color: var(--pilhas); }
 .acao.rejeitar:hover { background: rgba(255,93,115,0.28); }
 .acao.editar:hover { background: var(--primary-soft); color: var(--primary); }
@@ -579,6 +620,17 @@
 }
 .badge-pendente { background: rgba(255,178,56,0.16); color: var(--oleo); }
 .badge-rejeitado { background: rgba(255,93,115,0.16); color: var(--pilhas); }
+
+/* aviso de versão de demonstração */
+.aviso-demo {
+  margin: 0 1rem 0.5rem; padding: 0.45rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: rgba(255,178,56,0.14); color: var(--oleo);
+  font-size: 0.75rem; font-weight: 600; text-align: center;
+}
+
+/* alerta de possível ponto duplicado (administração) */
+.badge-duplicado { background: rgba(255,93,115,0.16); color: var(--pilhas); }
 
 /* popup: dados extras */
 .popup-info { list-style: none; margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.25rem; }
@@ -710,50 +762,3 @@ body.escolhendo #map .leaflet-interactive { cursor: crosshair; }
 .leaflet-container .popup-rota, .leaflet-container .popup-info a { color: var(--primary); }
 .leaflet-container .popup-rota:hover { color: var(--primary-dark); }
 .popup-card b.dist-popup { display: inline; margin: 0; font-size: inherit; font-family: var(--font-body); }
-
-/* Botão flutuante para descobrir os pontos de descarte */
-#btn-mapa-pontos {
-  display: none;
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 1100;
-  padding: 9px 13px;
-  border: 0;
-  border-radius: 30px;
-  background: var(--primary);
-  color: var(--primary-ink);
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 700;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-  cursor: pointer;
-  transition: opacity 0.25s, transform 0.25s;
-}
-
-/* Esconder o botão quando a lista abrir */
-#btn-mapa-pontos.oculto {
-  opacity: 0;
-  transform: scale(0.7);
-  pointer-events: none;
-}
-
-/* Botão compacto: somente o ícone */
-#btn-mapa-pontos.compacto {
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  border-radius: 50%;
-  font-size: 0;
-}
-
-#btn-mapa-pontos.compacto::before {
-  content: "📍";
-  font-size: 20px;
-}
-
-@media (max-width: 768px) {
-  #btn-mapa-pontos {
-    display: block;
-  }
-}
