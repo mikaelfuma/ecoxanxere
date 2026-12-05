@@ -834,6 +834,7 @@ function abrirGuia(tipo) {
   if (!painelSug.hidden) minimizarSug(true);
   painelGuia.hidden = false;
   mostrarAbaGuia(inicial);
+  requestAnimationFrame(() => atualizarRolagemGuia());
 }
 
 function fecharGuia() { painelGuia.hidden = true; }
@@ -925,6 +926,43 @@ document.addEventListener('keydown', (e) => {
   if (sugerindo) encerrarSugestao();
   if (escolhendoPosicao) { escolhendoPosicao = false; document.body.classList.remove('escolhendo'); modalPonto.hidden = false; }
 });
+
+// ---------- faixas que rolam para o lado: setas + sombra mostram que tem mais ----------
+function rolagemLateral(el) {
+  const caixa = document.createElement('div');
+  caixa.className = 'rolagem';
+  el.before(caixa);
+  caixa.appendChild(el);
+  const seta = (lado, simbolo) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `seta-rolagem seta-${lado}`;
+    b.setAttribute('aria-label', lado === 'esq' ? 'Ver anteriores' : 'Ver mais');
+    b.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${simbolo}"/></svg>`;
+    b.addEventListener('click', () => el.scrollBy({ left: (lado === 'esq' ? -1 : 1) * el.clientWidth * 0.7, behavior: 'smooth' }));
+    caixa.appendChild(b);
+  };
+  seta('esq', 'm15 18-6-6 6-6');
+  seta('dir', 'm9 18 6-6-6-6');
+  const atualizar = () => {
+    caixa.classList.toggle('tem-esq', el.scrollLeft > 4);
+    caixa.classList.toggle('tem-dir', el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  };
+  el.addEventListener('scroll', atualizar, { passive: true });
+  window.addEventListener('resize', atualizar);
+  new ResizeObserver(atualizar).observe(el);
+  // no PC, a rodinha do mouse também anda para o lado
+  el.addEventListener('wheel', (e) => {
+    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || el.scrollWidth <= el.clientWidth) return;
+    e.preventDefault();
+    el.scrollLeft += e.deltaY;
+  }, { passive: false });
+  atualizar();
+  return atualizar;
+}
+
+const atualizarRolagemGuia = rolagemLateral(document.querySelector('.guia-abas'));
+rolagemLateral(document.getElementById('filtros'));
 
 // ---------- início ----------
 (async function iniciar() {

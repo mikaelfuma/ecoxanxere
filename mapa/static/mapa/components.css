@@ -1003,3 +1003,31 @@ body.escolhendo .acoes-mapa { display: none; }
   /* zoom e "minha localização" sobem para não ficar atrás dos botões de baixo */
   .leaflet-bottom.leaflet-right { bottom: 64px; }
 }
+
+/* ---------- Faixas com rolagem lateral (abas do guia e filtros) ---------- */
+.rolagem { position: relative; flex: none; min-width: 0; }
+.rolagem::before, .rolagem::after {
+  content: ''; position: absolute; top: 0; bottom: 1px; width: 56px; z-index: 2;
+  pointer-events: none; opacity: 0; transition: opacity 0.2s;
+}
+.rolagem::before { left: 0; background: linear-gradient(to right, var(--surface) 35%, transparent); }
+.rolagem::after { right: 0; background: linear-gradient(to left, var(--surface) 35%, transparent); }
+.rolagem.tem-esq::before, .rolagem.tem-dir::after { opacity: 1; }
+
+.seta-rolagem {
+  position: absolute; top: 50%; z-index: 3; transform: translateY(-50%);
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1px solid var(--line); background: var(--surface); color: var(--primary);
+  box-shadow: var(--shadow-md); cursor: pointer;
+  display: none; align-items: center; justify-content: center;
+}
+.seta-rolagem:hover { border-color: var(--primary); }
+.seta-esq { left: 6px; }
+.seta-dir { right: 6px; animation: cutucar 1.2s ease-in-out 0.6s 3; }
+.rolagem.tem-esq .seta-esq, .rolagem.tem-dir .seta-dir { display: flex; }
+@keyframes cutucar { 0%, 100% { transform: translateY(-50%); } 50% { transform: translate(4px, -50%); } }
+
+/* as abas do guia ficam num bloco com a linha de baixo */
+.painel-guia .rolagem { border-bottom: 1px solid var(--line); }
+.painel-guia .rolagem .seta-rolagem { top: calc(50% - 0.35rem); }
+.painel-guia .guia-abas { border-bottom: none; }
