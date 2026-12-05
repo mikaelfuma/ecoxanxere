@@ -52,16 +52,23 @@ main {
   overflow: visible;
 }
 
-#map {
+.mapa-wrap {
   flex: 1;
   min-width: 0;
+  position: relative;
   border-radius: 16px;
   overflow: hidden;
   box-shadow: 0 1px 3px rgba(32,35,42,0.08);
 }
 
+#map { position: absolute; inset: 0; }
+
+/* lista recolhida: o mapa ocupa a tela toda (como o "fechar lista" do Booking) */
+body.lista-recolhida #sidebar { display: none; }
+
 #sidebar {
-  width: 320px;
+  width: 400px;
+  order: -1; /* lista do lado esquerdo, mapa à direita */
   flex: none;
   overflow-y: auto;
   display: flex;
@@ -77,7 +84,8 @@ main {
   .btn-lista { display: inline-flex; align-items: center; }
 
   main { padding: 0; gap: 0; }
-  #map { border-radius: 0; }
+  .mapa-wrap { border-radius: 0; }
+  .btn-recolher { display: none; }
 
   #sidebar {
     position: fixed;

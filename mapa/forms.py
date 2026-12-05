@@ -6,8 +6,8 @@ from .models import Ponto
 class PontoForm(forms.ModelForm):
     class Meta:
         model = Ponto
-        fields = ["nome", "bairro", "tipo", "lat", "lng", "horario", "telefone",
-                  "aceita", "verificado_em", "imagem", "status"]
+        fields = ["nome", "bairro", "endereco", "tipo", "lat", "lng", "horario", "telefone",
+                  "email", "aceita", "verificado_em", "imagem", "status"]
 
     def clean_imagem(self):
         img = self.cleaned_data.get("imagem")
@@ -20,7 +20,7 @@ class SugestaoForm(forms.ModelForm):
     """Formulário público: só os campos básicos + foto opcional."""
     class Meta:
         model = Ponto
-        fields = ["nome", "bairro", "tipo", "lat", "lng", "imagem"]
+        fields = ["nome", "bairro", "endereco", "tipo", "lat", "lng", "imagem"]
 
     def clean_imagem(self):
         img = self.cleaned_data.get("imagem")

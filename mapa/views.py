@@ -1,4 +1,5 @@
 import json
+import math
 from functools import wraps
 
 from django.conf import settings
@@ -25,6 +26,8 @@ def serializar(p, admin=False):
         "id": p.id,
         "nome": p.nome,
         "bairro": p.bairro,
+        "endereco": p.endereco,
+        "email": p.email,
         "tipo": p.tipo,
         "lat": p.lat,
         "lng": p.lng,
@@ -50,7 +53,7 @@ def staff_required(view):
 
 @ensure_csrf_cookie
 def index(request):
-    return render(request, "mapa/index.html")
+    return render(request, "mapa/index.html", {"modo_demonstracao": settings.MODO_DEMONSTRACAO, "guia": guia_com_icones()})
 
 
 # ---------- público ----------
@@ -75,6 +78,7 @@ def api_sugerir(request):
     ponto = form.save(commit=False)
     ponto.nome = ponto.nome.strip()[:120]
     ponto.bairro = (ponto.bairro or "Xanxerê").strip()[:80]
+    ponto.endereco = (ponto.endereco or "").strip()[:200]
     ponto.status = "pendente"
     ponto.save()
     avisar("EcoXanxerê: nova sugestão de ponto",
@@ -165,10 +169,41 @@ def api_logout(request):
 
 # ---------- administração (só staff) ----------
 
+def distancia_m(a, b):
+    """Distância aproximada, em metros, entre dois pontos (fórmula de haversine)."""
+    r = 6371000
+    la1, la2 = math.radians(a.lat), math.radians(b.lat)
+    dla, dln = la2 - la1, math.radians(b.lng - a.lng)
+    h = math.sin(dla / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin(dln / 2) ** 2
+    return 2 * r * math.asin(math.sqrt(h))
+
+
+def possiveis_duplicados(pontos):
+    """Para cada ponto pendente, lista pontos não rejeitados do mesmo tipo muito próximos."""
+    ativos = [p for p in pontos if p.status != "rejeitado"]
+    res = {}
+    for p in pontos:
+        if p.status != "pendente":
+            continue
+        perto = [o.nome for o in ativos
+                 if o.id != p.id and o.tipo == p.tipo
+                 and distancia_m(p, o) <= settings.DISTANCIA_DUPLICADO_M]
+        if perto:
+            res[p.id] = perto
+    return res
+
+
 @require_GET
 @staff_required
 def api_admin_pontos(request):
-    return JsonResponse([serializar(p, admin=True) for p in Ponto.objects.all()], safe=False)
+    pontos = list(Ponto.objects.all())
+    dup = possiveis_duplicados(pontos)
+    dados = []
+    for p in pontos:
+        d = serializar(p, admin=True)
+        d["duplicado_de"] = dup.get(p.id, [])
+        dados.append(d)
+    return JsonResponse(dados, safe=False)
 
 
 @require_POST
@@ -293,6 +328,9 @@ GUIA = [
 ]
 
 
+def guia_com_icones():
+    return [dict(g, svg=mark_safe(SVG[g["tipo"]])) for g in GUIA]
+
+
 def como_descartar(request):
-    guia = [dict(g, svg=mark_safe(SVG[g["tipo"]])) for g in GUIA]
-    return render(request, "mapa/como_descartar.html", {"guia": guia})
+    return render(request, "mapa/como_descartar.html", {"guia": guia_com_icones()})

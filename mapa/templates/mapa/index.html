@@ -1,442 +1,281 @@
 {% load static %}<!DOCTYPE html>
-
 <html lang="pt-br">
-
 <head>
-
 <meta charset="UTF-8">
-
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-
 <title>EcoXanxerê · Descarte Especial</title>
 
-
-
 <!-- Aba do navegador (a maioria dos navegadores modernos) -->
-
 <link rel="icon" type="image/png" sizes="16x16" href="{% static 'mapa/icones/favicon-16x16.png' %}">
-
 <link rel="icon" type="image/png" sizes="32x32" href="{% static 'mapa/icones/favicon-32x32.png' %}">
-
 <link rel="icon" type="image/png" sizes="48x48" href="{% static 'mapa/icones/favicon-48x48.png' %}">
-
 <!-- Navegadores antigos / Windows -->
-
 <link rel="shortcut icon" href="{% static 'mapa/icones/favicon.ico' %}">
-
 <!-- Ícone ao salvar na tela inicial do iPhone/iPad -->
-
 <link rel="apple-touch-icon" sizes="180x180" href="{% static 'mapa/icones/apple-touch-icon.png' %}">
-
 <!-- Ícone grande para Android e para o Google usar em resultados de busca -->
-
 <link rel="icon" type="image/png" sizes="192x192" href="{% static 'mapa/icones/android-chrome-192x192.png' %}">
-
 <link rel="icon" type="image/png" sizes="512x512" href="{% static 'mapa/icones/android-chrome-512x512.png' %}">
-
 <!-- Instalação como app (PWA) no celular -->
-
 <link rel="manifest" href="{% static 'mapa/icones/site.webmanifest' %}">
-
-<meta name="color-scheme" content="dark">
-
-<meta name="theme-color" content="#6C5CE7">
-
-
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#006CE4">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
-
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
-
-<link rel="stylesheet" href="{% static 'mapa/variables.css' %}">
-
-<link rel="stylesheet" href="{% static 'mapa/layout.css' %}">
-
-<link rel="stylesheet" href="{% static 'mapa/components.css' %}">
-
+<link rel="stylesheet" href="{% static 'mapa/variables.css' %}?v=4">
+<link rel="stylesheet" href="{% static 'mapa/layout.css' %}?v=4">
+<link rel="stylesheet" href="{% static 'mapa/components.css' %}?v=4">
 </head>
-
 <body>
 
-
-
   <header class="topbar">
-
-    <div class="topbar-side"><a href="{% url 'como_descartar' %}" class="link-topo">Como descartar</a></div>
-
+    <div class="topbar-side"><button type="button" class="link-topo" data-abrir-guia>Como descartar</button></div>
     <div class="brand">
-
       <span class="brand-mark">☣</span>
-
       <div>
-
         <h1>EcoXanxerê</h1>
-
         <p>Pontos de descarte especial · Xanxerê, SC</p>
-
       </div>
-
     </div>
-
     <div class="topbar-side topbar-side--right">
-
       <button id="btn-lista" class="btn-lista" aria-expanded="false">Pontos <span id="contagem">15</span></button>
-
     </div>
-
   </header>
 
-
-
   <nav id="filtros" class="filtros" aria-label="Filtrar por tipo de resíduo">
-
     <button class="chip active" data-tipo="todos">
-
       <span class="chip-dot" style="background:#3a3a3a"></span>Todos <span class="chip-contagem">15</span>
-
     </button>
-
     <button class="chip" data-tipo="pilhas">
-
       <span class="chip-dot" style="background:#D64550"></span>Pilhas e Baterias <span class="chip-contagem">0</span>
-
     </button>
-
     <button class="chip" data-tipo="medicamentos">
-
       <span class="chip-dot" style="background:#3BA99C"></span>Medicamentos <span class="chip-contagem">0</span>
-
     </button>
-
     <button class="chip" data-tipo="oleo">
-
       <span class="chip-dot" style="background:#E2A33D"></span>Óleo de Cozinha <span class="chip-contagem">0</span>
-
     </button>
-
     <button class="chip" data-tipo="eletronicos">
-
       <span class="chip-dot" style="background:#6B5FD1"></span>Resíduos Eletrônicos <span class="chip-contagem">0</span>
-
     </button>
-
     <button class="chip" data-tipo="lampadas">
-
       <span class="chip-dot" style="background:#3E7CB1"></span>Lâmpadas <span class="chip-contagem">0</span>
-
     </button>
-
   </nav>
 
-
+  {% if modo_demonstracao %}
+  <p class="aviso-demo" role="note">Versão de demonstração: os pontos do mapa são fictícios e ainda não foram confirmados com os locais.</p>
+  {% endif %}
 
   <main>
+    <div class="mapa-wrap">
+      <div id="map"></div>
 
-    <div id="map"></div>
-    <button id="btn-mapa-pontos" type="button" aria-label="Ver pontos de descarte" title="Ver pontos de descarte">
-  📍
-</button>
+      <button id="btn-recolher" type="button" class="btn-recolher" aria-label="Esconder lista" title="Esconder lista">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
 
+      <button type="button" class="btn-guia" data-abrir-guia>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2Z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7Z"/></svg>
+        Como descartar?
+      </button>
 
+      <section id="painel-guia" class="painel-guia" aria-label="Como descartar cada material" hidden>
+        <div class="guia-topo">
+          <div>
+            <h2>Como descartar</h2>
+            <p>Confirme no ponto o que ele aceita e o horário antes de sair de casa.</p>
+          </div>
+          <button type="button" id="fechar-guia" class="fechar-guia" aria-label="Fechar">✕</button>
+        </div>
+        <div class="guia-abas" role="tablist">
+          {% for g in guia %}<button type="button" role="tab" class="guia-aba" data-tipo="{{ g.tipo }}" style="--cor: {{ g.cor }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{{ g.svg }}</svg>{{ g.nome }}</button>{% endfor %}
+        </div>
+        <div class="guia-corpo">
+          {% for g in guia %}
+          <article class="guia-item" data-tipo="{{ g.tipo }}" role="tabpanel" hidden>
+            <p class="porque"><b>Por que não jogar no lixo comum?</b> {{ g.porque }}</p>
+            <h3>Como fazer</h3>
+            <ol>{% for item in g.como %}<li>{{ item }}</li>{% endfor %}</ol>
+            <h3 class="nao-titulo">Evite</h3>
+            <ul class="nao">{% for item in g.nao %}<li>{{ item }}</li>{% endfor %}</ul>
+            <p class="base">{{ g.base }}</p>
+            <button type="button" class="btn-primario guia-ver" data-tipo="{{ g.tipo }}">Ver pontos de {{ g.nome|lower }} no mapa</button>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
 
-    <aside id="sidebar" aria-label="Lista de pontos de coleta">
-
+    <aside id="sidebar" aria-label="Lista de pontos de descarte">
       <div class="sidebar-head">
-
-        <h2>Pontos de coleta</h2>
-
+        <h2>Pontos de descarte</h2>
         <button id="fechar-lista" aria-label="Fechar lista">✕</button>
-
       </div>
-
-
 
       <div id="barra-admin" class="barra-admin" hidden>
-
         <div class="barra-admin-topo">
-
           <span>Modo administrador</span>
-
           <span class="pend"><b id="contagem-pendentes">0</b> pendentes</span>
-
         </div>
-
         <button id="btn-novo-ponto" type="button" class="btn-primario">+ Novo ponto</button>
-
         <button id="btn-relatos" type="button" class="btn-sec">Problemas reportados (<b id="contagem-relatos">0</b>)</button>
-
         <label class="rotulo-filtro">Mostrar
-
           <select id="filtro-status">
-
             <option value="todos">Todos os status</option>
-
             <option value="pendente">Pendentes</option>
-
             <option value="aprovado">Aprovados</option>
-
             <option value="rejeitado">Rejeitados</option>
-
           </select>
-
         </label>
-
       </div>
 
+      <input type="search" id="busca" placeholder="Buscar por nome ou bairro..." aria-label="Buscar ponto de descarte">
 
+      <div class="barra-ordenar">
+        <label class="ordenar">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 16 4 4 4-4M7 20V4M21 8l-4-4-4 4M17 4v16"/></svg>
+          <span>Ordenar por:</span>
+          <select id="ordenar" aria-label="Ordenar pontos">
+            <option value="recomendados">Recomendados</option>
+            <option value="perto">Mais perto de mim</option>
+            <option value="nome">Nome (A–Z)</option>
+            <option value="verificado">Verificados recentemente</option>
+          </select>
+        </label>
+      </div>
 
-      <input type="search" id="busca" placeholder="Buscar por nome ou bairro..." aria-label="Buscar ponto de coleta">
-
-
-
-      <button id="btn-distancia" type="button" class="btn-distancia">Ordenar por distância de mim</button>
-
-
-
-      <ul id="lista-pontos"></ul>
-
-      <p id="vazio" class="estado-vazio" style="display:none;">Nenhum ponto encontrado com esse filtro.</p>
-
-
-
-      <details id="add-ponto">
-
-        <summary>+ Sugerir ponto</summary>
-
-        <div id="mensagem-sugestao" hidden role="status"></div>
-        <form id="form-ponto">
-
-          <input type="text" id="nome" placeholder="Nome do local" required>
-
-          <input type="text" id="bairro" placeholder="Bairro">
-
-          <div id="grade-tipos" class="grade-tipos" role="group" aria-label="Tipo de resíduo"></div>
-
-          <input type="hidden" id="tipo-selecionado">
-
-          <label class="campo-foto">Foto do local (opcional)
-
-            <input type="file" id="sug-imagem" accept="image/*">
-
-          </label>
-
-          <input type="text" name="website" id="sug-website" class="armadilha" tabindex="-1" autocomplete="off" aria-hidden="true">
-
-          <button type="submit">Enviar para aprovação</button>
-
-        </form>
-
-        <p id="dica">Clique no mapa para marcar a posição do novo ponto. Sua sugestão só aparece publicamente após aprovação.</p>
-
+      <details class="mais-filtros">
+        <summary>Filtrar resultados por <span id="contagem-filtros" class="contagem-filtros" hidden></span></summary>
+        <div id="lista-filtros" class="lista-filtros"></div>
       </details>
 
+      <p id="resumo-resultados" class="resumo-resultados"></p>
 
+      <ul id="lista-pontos"></ul>
+      <p id="vazio" class="estado-vazio" style="display:none;">Nenhum ponto encontrado com esse filtro.</p>
 
-      <a href="{% url 'como_descartar' %}" class="link-como">Como descartar cada material</a>
+      <details id="add-ponto">
+        <summary>+ Sugerir ponto</summary>
+        <form id="form-ponto">
+          <input type="text" id="nome" placeholder="Nome do local" required>
+          <input type="text" id="bairro" placeholder="Bairro">
+          <input type="text" id="endereco" placeholder="Endereço (opcional)" maxlength="200">
+          <div id="grade-tipos" class="grade-tipos" role="group" aria-label="Tipo de resíduo"></div>
+          <input type="hidden" id="tipo-selecionado">
+          <label class="campo-foto">Foto do local (opcional)
+            <input type="file" id="sug-imagem" accept="image/*">
+          </label>
+          <input type="text" name="website" id="sug-website" class="armadilha" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <button type="submit">Enviar para aprovação</button>
+        </form>
+        <p id="dica">Clique no mapa para marcar a posição do novo ponto. Sua sugestão só aparece publicamente após aprovação.</p>
+      </details>
 
-
+      <button type="button" class="link-como" data-abrir-guia>Como descartar cada material</button>
 
       <button id="btn-login" type="button" class="link-admin">Área da administração</button>
 
-
-
       <footer class="creditos">
-
         Projeto Integrador · IFSC Campus Xanxerê<br>
-
         Mikael, Davi C. Krahl e Joel L. Costa
-
       </footer>
-
     </aside>
-
   </main>
-
-
-
 
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-
-
   <div id="modal-relato" class="modal" hidden>
-
     <form id="form-relato" class="modal-card modal-pequeno">
-
       <h2>Reportar problema</h2>
-
       <p id="relato-ponto" class="sub"></p>
-
       <label>O que aconteceu?
-
         <select id="relato-motivo">
-
           <option value="fechou">O local fechou / não recebe mais</option>
-
           <option value="horario">Horário errado</option>
-
           <option value="mudou">Mudou de endereço</option>
-
           <option value="outro">Outro problema</option>
-
         </select>
-
       </label>
-
       <label>Detalhes (opcional)<input type="text" id="relato-detalhe" maxlength="300"></label>
-
       <input type="text" id="relato-website" class="armadilha" tabindex="-1" autocomplete="off" aria-hidden="true">
-
       <p id="relato-erro" class="erro" role="alert"></p>
-
       <div class="modal-acoes">
-
         <button type="button" id="relato-cancelar" class="btn-sec">Cancelar</button>
-
         <button type="submit" class="btn-primario">Enviar</button>
-
       </div>
-
     </form>
-
   </div>
-
-
 
   <div id="modal-relatos" class="modal" hidden>
-
     <div class="modal-card">
-
       <h2>Problemas reportados</h2>
-
       <div id="lista-relatos" class="lista-relatos"></div>
-
       <div class="modal-acoes"><span class="espaco"></span><button type="button" id="relatos-fechar" class="btn-sec">Fechar</button></div>
-
     </div>
-
   </div>
-
-
 
   <div id="modal-login" class="modal" hidden>
-
     <form id="form-login" class="modal-card modal-pequeno">
-
       <h2>Entrar na administração</h2>
-
       <label>Usuário<input type="text" id="login-usuario" autocomplete="username" required></label>
-
       <label>Senha<input type="password" id="login-senha" autocomplete="current-password" required></label>
-
       <p id="login-erro" class="erro" role="alert"></p>
-
       <div class="modal-acoes">
-
         <button type="button" id="login-cancelar" class="btn-sec">Cancelar</button>
-
         <button type="submit" class="btn-primario">Entrar</button>
-
       </div>
-
     </form>
-
   </div>
-
-
 
   <div id="modal-ponto" class="modal" hidden>
-
     <form id="form-editor" class="modal-card">
-
       <h2 id="editor-titulo">Novo ponto</h2>
-
       <input type="hidden" id="f-id">
-
       <div class="grade-2">
-
         <label class="span-2">Nome do local<input type="text" id="f-nome" maxlength="120" required></label>
-
         <label>Bairro<input type="text" id="f-bairro" maxlength="80"></label>
-
+        <label class="span-2">Endereço<input type="text" id="f-endereco" maxlength="200" placeholder="Rua, número"></label>
         <label>Tipo de resíduo<select id="f-tipo"></select></label>
-
         <label>Horário<input type="text" id="f-horario" maxlength="120" placeholder="Seg a Sex, 8h às 18h"></label>
-
         <label>Telefone<input type="text" id="f-telefone" maxlength="40" placeholder="(49) 0000-0000"></label>
-
+        <label>E-mail<input type="email" id="f-email" maxlength="254" placeholder="contato@local.com.br"></label>
         <label class="span-2">O que aceita<input type="text" id="f-aceita" maxlength="255" placeholder="Ex.: só medicamentos vencidos, sem seringas"></label>
-
         <label>Última verificação<input type="date" id="f-verificado"></label>
-
         <label>Status
-
           <select id="f-status">
-
             <option value="aprovado">Aprovado (público)</option>
-
             <option value="pendente">Pendente</option>
-
             <option value="rejeitado">Rejeitado</option>
-
           </select>
-
         </label>
-
         <div class="span-2 posicao">
-
           <label>Latitude<input type="text" id="f-lat" inputmode="decimal" required></label>
-
           <label>Longitude<input type="text" id="f-lng" inputmode="decimal" required></label>
-
           <button type="button" id="editor-posicao" class="btn-sec">Marcar no mapa</button>
-
         </div>
-
         <label class="span-2">Foto do local
-
           <input type="file" id="f-imagem" accept="image/*">
-
         </label>
-
         <div id="f-imagem-atual" class="span-2 imagem-atual" hidden>
-
           <img id="f-imagem-atual-img" alt="Foto atual">
-
           <label class="check"><input type="checkbox" id="f-remover-imagem"> Remover foto atual</label>
-
         </div>
-
       </div>
-
       <p id="editor-erro" class="erro" role="alert"></p>
-
       <div class="modal-acoes">
-
         <button type="button" id="editor-excluir" class="btn-perigo" hidden>Excluir</button>
-
         <span class="espaco"></span>
-
         <button type="button" id="editor-cancelar" class="btn-sec">Cancelar</button>
-
         <button type="submit" class="btn-primario">Salvar</button>
-
       </div>
-
     </form>
-
   </div>
 
-
-
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-
-  <script src="{% static 'mapa/script.js' %}"></script>
-
-    
+  <script src="{% static 'mapa/script.js' %}?v=4"></script>
 </body>
-
-</html> 
+</html>

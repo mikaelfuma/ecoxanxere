@@ -9,9 +9,14 @@ https://docs.djangoproject.com/en/6.1/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
-import dj_database_url
+
 import os
+import sys
+
+import dj_database_url
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -26,29 +31,19 @@ SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-chave-so-para-desenvo
 
 # SECURITY WARNING: don't run with debug turned on in production!
 # Em produção: DEBUG=0 e ALLOWED_HOSTS=seudominio.com
-DEBUG = os.environ.get('DEBUG', '0') == '1'
+DEBUG = os.environ.get('DEBUG', '1') == '1'
 
-ALLOWED_HOSTS = [
-    h.strip()
-    for h in os.environ.get('ALLOWED_HOSTS', '').split(',')
-    if h.strip()
-]
+if not DEBUG and SECRET_KEY.startswith('django-insecure'):
+    raise ImproperlyConfigured('Defina a variável de ambiente SECRET_KEY antes de rodar com DEBUG=0.')
 
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get('ALLOWED_HOSTS', '').split(',') if h.strip()]
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
+
+# Render informa o domínio do site nesta variável
 RENDER_EXTERNAL_HOSTNAME = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
-
 if RENDER_EXTERNAL_HOSTNAME:
     ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
-
-CSRF_TRUSTED_ORIGINS = [
-    origin.strip()
-    for origin in os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',')
-    if origin.strip()
-]
-
-if RENDER_EXTERNAL_HOSTNAME:
-    CSRF_TRUSTED_ORIGINS.append(
-        f'https://{RENDER_EXTERNAL_HOSTNAME}'
-    )
+    CSRF_TRUSTED_ORIGINS.append(f'https://{RENDER_EXTERNAL_HOSTNAME}')
 
 
 # Application definition
@@ -74,7 +69,6 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
-
 ROOT_URLCONF = 'config.urls'
 
 TEMPLATES = [
@@ -98,17 +92,31 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
+# Produção (Render): DATABASE_URL aponta para o PostgreSQL.
+# Local: sem DATABASE_URL usa MySQL (se o mysqlclient estiver instalado) ou SQLite.
+if os.environ.get('DATABASE_URL') and 'test' not in sys.argv:
+    DATABASES = {'default': dj_database_url.config(conn_max_age=0, conn_health_checks=True, ssl_require=True)}
+else:
+    try:
+        import MySQLdb  # noqa: F401
+        TEM_MYSQL = True
+    except ImportError:
+        TEM_MYSQL = False
 
-
-
-DATABASES = {
-    'default': dj_database_url.config(
-        conn_max_age=0,
-        conn_health_checks=True,
-        ssl_require=True,
-    )
-}
-
+    if TEM_MYSQL and 'test' not in sys.argv:
+        DATABASES = {
+            'default': {
+                'ENGINE': 'django.db.backends.mysql',
+                'NAME': os.environ.get('MYSQL_DB', 'ecoxanxere'),
+                'USER': os.environ.get('MYSQL_USER', 'root'),
+                'PASSWORD': os.environ.get('MYSQL_PASSWORD', '1234'),
+                'HOST': os.environ.get('MYSQL_HOST', 'localhost'),
+                'PORT': os.environ.get('MYSQL_PORT', '3306'),
+                'OPTIONS': {'charset': 'utf8mb4'},
+            }
+        }
+    else:
+        DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': BASE_DIR / 'db.sqlite3'}}
 
 
 # Password validation
@@ -162,10 +170,19 @@ if not DEBUG:
     SECURE_CONTENT_TYPE_NOSNIFF = True
     SESSION_COOKIE_HTTPONLY = True
     X_FRAME_OPTIONS = 'DENY'
-    SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 
-# Atrás de proxy (ex.: PythonAnywhere) o IP real vem em X-Forwarded-For
+# Atrás de proxy (ex.: Render, PythonAnywhere) o IP real vem em X-Forwarded-For
 CONFIAR_PROXY = os.environ.get('CONFIAR_PROXY', '0') == '1'
+if CONFIAR_PROXY:
+    # o proxy avisa que a conexão original era HTTPS (necessário para os cookies seguros)
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# Mostra no site o aviso de que os pontos são fictícios. Defina MODO_DEMONSTRACAO=0
+# quando o mapa tiver só pontos confirmados.
+MODO_DEMONSTRACAO = os.environ.get('MODO_DEMONSTRACAO', '1') == '1'
+
+# Distância (em metros) abaixo da qual dois pontos do mesmo tipo são marcados como possível duplicado
+DISTANCIA_DUPLICADO_M = 100
 
 # ---------- E-mail de aviso (sugestão nova / problema reportado) ----------
 # EMAIL_AVISO = e-mail que recebe os avisos. Vazio = não envia.
@@ -180,3 +197,4 @@ if os.environ.get('EMAIL_HOST'):
 else:
     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'  # só imprime no terminal
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', os.environ.get('EMAIL_HOST_USER', 'avisos@ecoxanxere.local'))
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"

@@ -1,1 +1,9 @@
-/oracleJdk-27/
+__pycache__/
+*.pyc
+db.sqlite3
+test.sqlite3
+staticfiles/
+media/
+.env
+oracleJdk*/
+*.jmod
