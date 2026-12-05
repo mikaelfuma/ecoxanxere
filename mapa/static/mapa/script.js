@@ -487,6 +487,74 @@ let pontoTemp = null;
 let marcadorTemp = null;
 let escolhendoPosicao = false;
 
+// ---------- sugerir ponto (público): botão no mapa -> marcar posição -> painel ----------
+let sugerindo = false;
+const painelSug = document.getElementById('painel-sugestao');
+const avisoMarcar = document.getElementById('aviso-marcar');
+const ehCelular = () => window.matchMedia('(max-width: 768px)').matches;
+
+const iconeNovo = L.divIcon({
+  className: 'pino-wrap',
+  html: '<div class="pino pino-novo">+ Novo ponto</div>',
+  iconSize: [0, 0], iconAnchor: [0, 7]
+});
+
+function minimizarSug(min) {
+  painelSug.classList.toggle('minimizado', min);
+  document.getElementById('sug-dica').textContent = min
+    ? 'Toque no mapa para mudar a posição · toque aqui para continuar'
+    : 'Toque no mapa para mudar a posição. Você também pode arrastar o marcador.';
+}
+
+function iniciarSugestao() {
+  if (admin) return;
+  sidebar.classList.remove('aberta');
+  fecharGuia();
+  map.closePopup();
+  sugerindo = true;
+  document.body.classList.add('escolhendo');
+  if (pontoTemp) { painelSug.hidden = false; minimizarSug(false); return; }
+  avisoMarcar.hidden = false;
+}
+
+function marcarPosicao(latlng) {
+  pontoTemp = latlng;
+  if (!marcadorTemp) {
+    marcadorTemp = L.marker(latlng, { icon: iconeNovo, draggable: true, zIndexOffset: 2000 }).addTo(map);
+    marcadorTemp.on('dragend', () => { pontoTemp = marcadorTemp.getLatLng(); });
+  } else {
+    marcadorTemp.setLatLng(latlng);
+  }
+}
+
+function encerrarSugestao() {
+  sugerindo = false;
+  document.body.classList.remove('escolhendo');
+  avisoMarcar.hidden = true;
+  painelSug.hidden = true;
+  minimizarSug(false);
+  if (marcadorTemp) map.removeLayer(marcadorTemp);
+  marcadorTemp = null;
+  pontoTemp = null;
+}
+
+document.querySelectorAll('[data-sugerir]').forEach(b => b.addEventListener('click', iniciarSugestao));
+document.getElementById('cancelar-marcar').addEventListener('click', encerrarSugestao);
+document.getElementById('sug-fechar').addEventListener('click', (e) => { e.stopPropagation(); encerrarSugestao(); });
+document.getElementById('sug-minimizar').addEventListener('click', (e) => {
+  e.stopPropagation();
+  minimizarSug(!painelSug.classList.contains('minimizado'));
+});
+// tocar no cabeçalho do painel minimizado abre de novo
+document.getElementById('sug-topo').addEventListener('click', () => {
+  if (painelSug.classList.contains('minimizado')) minimizarSug(false);
+});
+// cliques dentro do painel não chegam no mapa
+L.DomEvent.disableClickPropagation(painelSug);
+L.DomEvent.disableScrollPropagation(painelSug);
+L.DomEvent.disableClickPropagation(avisoMarcar);
+L.DomEvent.disableClickPropagation(document.querySelector('.acoes-mapa'));
+
 map.on('click', (e) => {
   if (escolhendoPosicao) {
     escolhendoPosicao = false;
@@ -496,18 +564,26 @@ map.on('click', (e) => {
     document.getElementById('modal-ponto').hidden = false;
     return;
   }
-  if (admin) return;
-  if (marcadorTemp) map.removeLayer(marcadorTemp);
-  pontoTemp = e.latlng;
-  marcadorTemp = L.circleMarker(pontoTemp, { radius: 7, color: '#333', fillOpacity: 0.5 }).addTo(map);
-  document.getElementById('dica').textContent =
-    `Posição selecionada: ${pontoTemp.lat.toFixed(5)}, ${pontoTemp.lng.toFixed(5)}`;
+  // no celular, tocar no mapa fecha a lista lateral
+  if (sidebar.classList.contains('aberta')) { sidebar.classList.remove('aberta'); return; }
+  if (!sugerindo) return;
+
+  // painel aberto: tocar no mapa só recolhe o painel para mostrar o mapa
+  if (!painelSug.hidden && !painelSug.classList.contains('minimizado')) { minimizarSug(true); return; }
+
+  marcarPosicao(e.latlng);
+  avisoMarcar.hidden = true;
+  if (painelSug.hidden) {
+    painelSug.hidden = false;
+    minimizarSug(false);
+    if (!ehCelular()) document.getElementById('nome').focus();
+  }
 });
 
 // ---------- sugestão do público (fica pendente) ----------
 document.getElementById('form-ponto').addEventListener('submit', async (e) => {
   e.preventDefault();
-  if (!pontoTemp) { alert('Clique no mapa para escolher a posição do ponto.'); return; }
+  if (!pontoTemp) { alert('Toque no mapa para escolher a posição do ponto.'); return; }
   const tipo = document.getElementById('tipo-selecionado').value;
   if (!tipo) { alert('Escolha o tipo de resíduo.'); return; }
 
@@ -521,15 +597,17 @@ document.getElementById('form-ponto').addEventListener('submit', async (e) => {
   form.append('website', document.getElementById('sug-website').value);
   const foto = document.getElementById('sug-imagem').files[0];
   if (foto) form.append('imagem', foto);
+  const botao = e.submitter;
+  if (botao) botao.disabled = true;
   const r = await api('/api/sugerir/', { method: 'POST', form });
+  if (botao) botao.disabled = false;
   if (!r.ok) { alert((r.data && r.data.erro) || 'Não foi possível enviar a sugestão. Tente novamente.'); return; }
 
-  if (marcadorTemp) map.removeLayer(marcadorTemp);
-  pontoTemp = null;
   document.getElementById('form-ponto').reset();
   document.querySelectorAll('.tipo-opcao').forEach(b => b.classList.remove('selecionada'));
   document.getElementById('tipo-selecionado').value = '';
-  document.getElementById('dica').textContent = 'Sugestão enviada! Ela vai aparecer no mapa assim que for aprovada pela administração. Clique no mapa para enviar outra.';
+  encerrarSugestao();
+  toast('Sugestão enviada! Ela aparece no mapa depois de aprovada.');
 });
 
 const gradeTipos = document.getElementById('grade-tipos');
@@ -555,7 +633,8 @@ const btnLogin = document.getElementById('btn-login');
 function atualizarModoAdmin() {
   document.body.classList.toggle('modo-admin', admin);
   document.getElementById('barra-admin').hidden = !admin;
-  document.getElementById('add-ponto').hidden = admin;
+  document.querySelectorAll('[data-sugerir]').forEach(b => { b.hidden = admin; });
+  if (admin) encerrarSugestao();
   btnLogin.textContent = admin ? 'Sair da administração' : 'Área da administração';
   if (!admin) { statusAtivo = 'todos'; document.getElementById('filtro-status').value = 'todos'; }
 }
@@ -752,6 +831,7 @@ function abrirGuia(tipo) {
   const inicial = tipo || (tipoAtivo !== 'todos' ? tipoAtivo : 'pilhas');
   map.closePopup();
   sidebar.classList.remove('aberta');
+  if (!painelSug.hidden) minimizarSug(true);
   painelGuia.hidden = false;
   mostrarAbaGuia(inicial);
 }
@@ -842,6 +922,7 @@ document.addEventListener('keydown', (e) => {
   f('modal-relato').hidden = true;
   f('modal-relatos').hidden = true;
   fecharGuia();
+  if (sugerindo) encerrarSugestao();
   if (escolhendoPosicao) { escolhendoPosicao = false; document.body.classList.remove('escolhendo'); modalPonto.hidden = false; }
 });
 

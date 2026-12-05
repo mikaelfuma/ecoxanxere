@@ -413,7 +413,7 @@ a.contato:hover span { color: var(--primary); text-decoration: underline; }
 
 #form-ponto input,
 #form-ponto select,
-#form-ponto button {
+#form-ponto button[type="submit"] {
   padding: 0.55rem 0.65rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--line);
@@ -421,7 +421,7 @@ a.contato:hover span { color: var(--primary); text-decoration: underline; }
   font-family: var(--font-body);
 }
 
-#form-ponto button {
+#form-ponto button[type="submit"] {
   background: var(--primary);
   color: var(--primary-ink);
   border: none;
@@ -429,7 +429,8 @@ a.contato:hover span { color: var(--primary); text-decoration: underline; }
   font-weight: 600;
 }
 
-#form-ponto button:hover { background: var(--primary-dark); }
+#form-ponto button[type="submit"]:hover { background: var(--primary-dark); }
+#form-ponto button[type="submit"]:disabled { opacity: 0.6; cursor: wait; }
 
 #dica {
   font-size: 0.72rem;
@@ -834,14 +835,23 @@ body.escolhendo #map .leaflet-interactive { cursor: crosshair; }
 body.lista-recolhida .btn-recolher svg { transform: rotate(180deg); }
 
 /* Botão "Como descartar?" bem visível em cima do mapa */
-.btn-guia {
+.acoes-mapa {
   position: absolute; top: 12px; right: 12px; z-index: 500;
-  display: inline-flex; align-items: center; gap: 0.45rem;
-  padding: 0.6rem 1rem; border-radius: 999px; border: none;
-  background: var(--primary); color: var(--primary-ink);
-  font-family: var(--font-body); font-size: 0.85rem; font-weight: 700; cursor: pointer;
-  box-shadow: var(--shadow-lg); animation: pulsar 2.4s ease-out 1s 3;
+  display: flex; gap: 0.5rem;
 }
+.btn-guia, .btn-sugerir {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  padding: 0.6rem 1rem; border-radius: 999px;
+  font-family: var(--font-body); font-size: 0.85rem; font-weight: 700; cursor: pointer;
+  box-shadow: var(--shadow-lg); white-space: nowrap;
+}
+.btn-guia {
+  border: none; background: var(--primary); color: var(--primary-ink);
+  animation: pulsar 2.4s ease-out 1s 3;
+}
+.btn-sugerir { border: 2px solid var(--primary); background: var(--surface); color: var(--primary); }
+.btn-sugerir:hover { background: var(--primary-soft); }
+.btn-sugerir[hidden] { display: none; }
 .btn-guia:hover { background: var(--primary-dark); }
 @keyframes pulsar {
   0% { box-shadow: 0 0 0 0 rgba(0,108,228,0.55), var(--shadow-lg); }
@@ -891,7 +901,8 @@ body.lista-recolhida .btn-recolher svg { transform: rotate(180deg); }
 
 @media (max-width: 768px) {
   .btn-recolher { display: none; }
-  .btn-guia { top: auto; bottom: 16px; left: 50%; right: auto; transform: translateX(-50%); }
+  .acoes-mapa { top: auto; right: auto; bottom: 16px; left: 50%; transform: translateX(-50%); }
+  .btn-guia, .btn-sugerir { padding: 0.7rem 1rem; font-size: 0.84rem; }
   .painel-guia { top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-height: 82%; border-radius: 18px 18px 0 0; z-index: 1100; }
   @keyframes entrar { from { opacity: 0; transform: translateY(24px); } }
 }
@@ -923,3 +934,72 @@ body.lista-recolhida .btn-recolher svg { transform: rotate(180deg); }
   font-family: var(--font-body); font-size: 0.7rem; font-weight: 700; cursor: pointer;
 }
 .popup-compartilhar:hover { background: rgba(0,108,228,0.18); }
+
+/* ---------- Sugerir ponto: aviso, marcador e painel sobre o mapa ---------- */
+.btn-sugerir-lista {
+  width: 100%; margin-top: auto; padding: 0.7rem; border-radius: var(--radius-sm);
+  border: 1.5px dashed var(--primary); background: var(--primary-soft); color: var(--primary);
+  font-family: var(--font-body); font-size: 0.82rem; font-weight: 700; cursor: pointer;
+}
+.btn-sugerir-lista[hidden] { display: none; }
+
+.aviso-marcar {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 1001;
+  display: flex; align-items: center; gap: 0.8rem; white-space: nowrap;
+  padding: 0.55rem 0.6rem 0.55rem 1rem; border-radius: 999px;
+  background: #1A1A1A; color: #fff; font-size: 0.84rem; font-weight: 600; box-shadow: var(--shadow-lg);
+}
+.aviso-marcar button {
+  border: none; border-radius: 999px; padding: 0.35rem 0.75rem; cursor: pointer;
+  background: rgba(255,255,255,0.16); color: #fff; font-family: var(--font-body); font-weight: 600; font-size: 0.78rem;
+}
+body.escolhendo .acoes-mapa { display: none; }
+.pino-novo { --cor: #1A1A1A; background: #1A1A1A; cursor: grab; }
+
+.painel-sug {
+  position: absolute; top: 12px; right: 12px; z-index: 1001;
+  width: min(380px, calc(100% - 24px)); max-height: calc(100% - 24px);
+  display: flex; flex-direction: column;
+  background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--shadow-lg);
+  animation: entrar 0.2s ease-out;
+}
+.sug-topo { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.9rem 0.9rem 0.6rem; position: relative; }
+.alca { display: none; }
+.sug-titulo { flex: 1; min-width: 0; }
+.sug-titulo h2 { font-family: var(--font-display); font-size: 1.05rem; }
+.sug-titulo p { font-size: 0.74rem; color: var(--ink-soft); margin-top: 0.15rem; }
+.sug-btn {
+  flex: none; width: 32px; height: 32px; border-radius: 50%; border: none;
+  background: var(--bg); color: var(--ink); cursor: pointer; font-size: 0.9rem;
+  display: flex; align-items: center; justify-content: center;
+}
+.sug-btn:hover { background: var(--line); }
+.sug-corpo { overflow-y: auto; padding: 0 0.9rem 0.9rem; }
+.sug-corpo #form-ponto { margin-top: 0; }
+.sug-obs { font-size: 0.7rem; color: var(--ink-soft); margin-top: 0.6rem; }
+
+/* minimizado: só o cabeçalho, o mapa fica livre */
+.painel-sug.minimizado { cursor: pointer; }
+.painel-sug.minimizado .sug-corpo { display: none; }
+.painel-sug.minimizado #sug-minimizar svg { transform: rotate(180deg); }
+.painel-sug.minimizado .sug-titulo p { color: var(--primary); font-weight: 600; }
+
+@media (max-width: 768px) {
+  .aviso-marcar { top: 10px; font-size: 0.8rem; }
+  .painel-sug {
+    top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-height: 72%;
+    border-radius: 18px 18px 0 0; z-index: 1100;
+  }
+  .alca {
+    display: block; position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+    width: 40px; height: 4px; border-radius: 4px; background: var(--line);
+  }
+  .sug-topo { padding-top: 1.1rem; }
+  /* campos com 16px evitam o zoom automático do iPhone */
+  .sug-corpo #form-ponto input { font-size: 16px; }
+}
+
+@media (max-width: 768px) {
+  /* zoom e "minha localização" sobem para não ficar atrás dos botões de baixo */
+  .leaflet-bottom.leaflet-right { bottom: 64px; }
+}

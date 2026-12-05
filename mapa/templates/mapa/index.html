@@ -24,9 +24,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
-<link rel="stylesheet" href="{% static 'mapa/variables.css' %}?v=5">
-<link rel="stylesheet" href="{% static 'mapa/layout.css' %}?v=5">
-<link rel="stylesheet" href="{% static 'mapa/components.css' %}?v=5">
+<link rel="stylesheet" href="{% static 'mapa/variables.css' %}?v=6">
+<link rel="stylesheet" href="{% static 'mapa/layout.css' %}?v=6">
+<link rel="stylesheet" href="{% static 'mapa/components.css' %}?v=6">
 </head>
 <body>
 
@@ -77,10 +77,50 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
       </button>
 
-      <button type="button" class="btn-guia" data-abrir-guia>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2Z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7Z"/></svg>
-        Como descartar?
-      </button>
+      <div class="acoes-mapa">
+        <button type="button" id="btn-sugerir" class="btn-sugerir" data-sugerir>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          Sugerir ponto
+        </button>
+        <button type="button" class="btn-guia" data-abrir-guia>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2Z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7Z"/></svg>
+          Como descartar?
+        </button>
+      </div>
+
+      <div id="aviso-marcar" class="aviso-marcar" hidden>
+        <span>Toque no mapa onde fica o ponto</span>
+        <button type="button" id="cancelar-marcar">Cancelar</button>
+      </div>
+
+      <section id="painel-sugestao" class="painel-sug" aria-label="Sugerir ponto" hidden>
+        <div class="sug-topo" id="sug-topo">
+          <span class="alca" aria-hidden="true"></span>
+          <div class="sug-titulo">
+            <h2>Sugerir ponto</h2>
+            <p id="sug-dica">Toque no mapa para mudar a posição. Você também pode arrastar o marcador.</p>
+          </div>
+          <button type="button" id="sug-minimizar" class="sug-btn" aria-label="Minimizar e voltar ao mapa" title="Voltar ao mapa">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <button type="button" id="sug-fechar" class="sug-btn" aria-label="Cancelar sugestão" title="Cancelar">✕</button>
+        </div>
+        <div class="sug-corpo">
+          <form id="form-ponto">
+            <input type="text" id="nome" placeholder="Nome do local" required>
+            <input type="text" id="bairro" placeholder="Bairro">
+            <input type="text" id="endereco" placeholder="Endereço (opcional)" maxlength="200">
+            <div id="grade-tipos" class="grade-tipos" role="group" aria-label="Tipo de resíduo"></div>
+            <input type="hidden" id="tipo-selecionado">
+            <label class="campo-foto">Foto do local (opcional)
+              <input type="file" id="sug-imagem" accept="image/*">
+            </label>
+            <input type="text" name="website" id="sug-website" class="armadilha" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <button type="submit">Enviar para aprovação</button>
+          </form>
+          <p class="sug-obs">Sua sugestão só aparece no mapa depois de aprovada pela administração.</p>
+        </div>
+      </section>
 
       <section id="painel-guia" class="painel-guia" aria-label="Como descartar cada material" hidden>
         <div class="guia-topo">
@@ -157,22 +197,7 @@
       <ul id="lista-pontos"></ul>
       <p id="vazio" class="estado-vazio" style="display:none;">Nenhum ponto encontrado com esse filtro.</p>
 
-      <details id="add-ponto">
-        <summary>+ Sugerir ponto</summary>
-        <form id="form-ponto">
-          <input type="text" id="nome" placeholder="Nome do local" required>
-          <input type="text" id="bairro" placeholder="Bairro">
-          <input type="text" id="endereco" placeholder="Endereço (opcional)" maxlength="200">
-          <div id="grade-tipos" class="grade-tipos" role="group" aria-label="Tipo de resíduo"></div>
-          <input type="hidden" id="tipo-selecionado">
-          <label class="campo-foto">Foto do local (opcional)
-            <input type="file" id="sug-imagem" accept="image/*">
-          </label>
-          <input type="text" name="website" id="sug-website" class="armadilha" tabindex="-1" autocomplete="off" aria-hidden="true">
-          <button type="submit">Enviar para aprovação</button>
-        </form>
-        <p id="dica">Clique no mapa para marcar a posição do novo ponto. Sua sugestão só aparece publicamente após aprovação.</p>
-      </details>
+      <button id="btn-sugerir-lista" type="button" class="btn-sugerir-lista" data-sugerir>+ Sugerir um ponto que falta no mapa</button>
 
       <button type="button" class="link-como" data-abrir-guia>Como descartar cada material</button>
 
@@ -276,6 +301,6 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-  <script src="{% static 'mapa/script.js' %}?v=5"></script>
+  <script src="{% static 'mapa/script.js' %}?v=6"></script>
 </body>
 </html>
