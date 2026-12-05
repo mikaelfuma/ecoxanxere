@@ -126,6 +126,15 @@ function toast(msg) {
   toast._t = setTimeout(() => t.classList.remove('visivel'), 3500);
 }
 
+// ---------- favoritos (guardados só neste navegador) ----------
+const favoritos = new Set((() => {
+  try { return JSON.parse(localStorage.getItem('eco-favoritos') || '[]'); } catch { return []; }
+})());
+function salvarFavoritos() {
+  try { localStorage.setItem('eco-favoritos', JSON.stringify([...favoritos])); } catch { /* navegador sem armazenamento */ }
+}
+const ICO_CORACAO = '<svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/></svg>';
+
 // ---------- estado ----------
 let admin = false;
 let tipoAtivo = 'todos';
@@ -196,12 +205,14 @@ function popupEl(p) {
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
         Como chegar
       </a>
+      <button type="button" class="popup-compartilhar">Compartilhar este ponto</button>
       <button type="button" class="popup-guia">Como descartar ${esc(NOMES_CURTOS[p.tipo].toLowerCase())}?</button>
       ${admin ? '<button type="button" class="popup-editar">Editar ponto</button>' : '<button type="button" class="popup-reportar">Reportar problema</button>'}
     </div>`;
   const bt = el.querySelector('.popup-editar');
   if (bt) bt.addEventListener('click', () => abrirEditor(p));
   el.querySelector('.popup-guia').addEventListener('click', () => abrirGuia(p.tipo));
+  el.querySelector('.popup-compartilhar').addEventListener('click', () => compartilhar(p));
   const br = el.querySelector('.popup-reportar');
   if (br) br.addEventListener('click', () => abrirRelato(p));
   return el;
@@ -237,6 +248,7 @@ function itemListaEl(p, aoClicar) {
   ].filter(Boolean).join('');
   li.innerHTML = `<div class="card-foto" style="background:${cor}17;">
       <img src="${esc(foto)}" alt="${esc(p.nome)}" loading="lazy" onerror="this.remove()">
+      <button type="button" class="btn-fav${favoritos.has(p.id) ? ' ativo' : ''}" aria-label="Salvar nos favoritos" title="Salvar nos favoritos">${ICO_CORACAO}</button>
     </div>
     <div class="info">
       <b>${esc(p.nome)}</b>
@@ -247,6 +259,10 @@ function itemListaEl(p, aoClicar) {
       <span class="badge" style="background:${cor}17;color:${cor};">${NOMES_TIPO[p.tipo]}</span>
       ${admin && p.status !== 'aprovado' ? `<span class="badge-status badge-${p.status}">${STATUS_NOME[p.status]}</span>` : ''}
       ${admin && p.duplicado_de && p.duplicado_de.length ? `<span class="badge-status badge-duplicado" title="Perto de: ${esc(p.duplicado_de.join(', '))}">Possível duplicado</span>` : ''}
+      <div class="card-links">
+        <button type="button" class="card-link ver-mapa">Mostrar no mapa</button>
+        <a class="card-link" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" rel="noopener">Como chegar</a>
+      </div>
     </div>`;
   if (admin) {
     const acoes = document.createElement('div');
@@ -256,7 +272,16 @@ function itemListaEl(p, aoClicar) {
     acoes.appendChild(acaoBtn('editar', 'Editar', '✎', () => abrirEditor(p)));
     li.appendChild(acoes);
   }
-  li.querySelectorAll('a.contato').forEach(a => a.addEventListener('click', (e) => e.stopPropagation()));
+  li.querySelectorAll('a.contato, a.card-link').forEach(a => a.addEventListener('click', (e) => e.stopPropagation()));
+  li.querySelector('.btn-fav').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const ligado = !favoritos.has(p.id);
+    ligado ? favoritos.add(p.id) : favoritos.delete(p.id);
+    salvarFavoritos();
+    e.currentTarget.classList.toggle('ativo', ligado);
+    toast(ligado ? 'Salvo nos seus favoritos.' : 'Removido dos favoritos.');
+    aplicarFiltros();
+  });
   li.addEventListener('click', aoClicar);
   li.setAttribute('tabindex', '0');
   li.addEventListener('keydown', (e) => { if (e.key === 'Enter') aoClicar(); });
@@ -267,6 +292,14 @@ function itemListaEl(p, aoClicar) {
 function registrarPonto(p) {
   const marker = L.marker([p.lat, p.lng], { icon: iconePara(p) });
   marker.bindPopup(() => popupEl(p));
+  marker.on('popupopen', (e) => {
+    history.replaceState(null, '', `#ponto-${p.id}`);
+    // a foto carrega depois e aumenta o popup: reposiciona para ele não ficar cortado
+    const ajustar = () => { e.popup.update(); setTimeout(() => e.popup._adjustPan && e.popup._adjustPan(), 300); };
+    ajustar();
+    e.popup.getElement().querySelectorAll('img').forEach(img => img.addEventListener('load', ajustar, { once: true }));
+  });
+  marker.on('popupclose', () => history.replaceState(null, '', location.pathname + location.search));
 
   const li = itemListaEl(p, () => {
     map.setView([p.lat, p.lng], 17);
@@ -325,6 +358,8 @@ const FILTROS_EXTRAS = {
   foto: { nome: 'Com foto do local', teste: p => !!p.imagem }
 };
 const filtrosAtivos = new Set();
+FILTROS_EXTRAS.favoritos = { nome: 'Meus favoritos', teste: p => favoritos.has(p.id) };
+FILTROS_EXTRAS.area = { nome: 'Só o que aparece no mapa', teste: p => map.getBounds().contains([p.lat, p.lng]) };
 
 function passaExtras(p) {
   return [...filtrosAtivos].every(k => FILTROS_EXTRAS[k].teste(p));
@@ -333,8 +368,15 @@ function passaExtras(p) {
 function montarFiltros() {
   const box = document.getElementById('lista-filtros');
   if (box.childElementCount) return;
-  box.innerHTML = '<p class="titulo-filtros">Informações do ponto</p>';
-  Object.entries(FILTROS_EXTRAS).forEach(([k, fx]) => {
+  const GRUPOS = [['Atalhos', ['favoritos', 'area']], ['Informações do ponto', ['verificado', 'horario', 'telefone', 'endereco', 'foto']]];
+  GRUPOS.forEach(([titulo, chaves]) => {
+    box.insertAdjacentHTML('beforeend', `<p class="titulo-filtros">${titulo}</p>`);
+    chaves.forEach(k => criarFiltro(box, k, FILTROS_EXTRAS[k]));
+  });
+}
+
+function criarFiltro(box, k, fx) {
+  {
     const l = document.createElement('label');
     l.className = 'filtro-opcao';
     l.innerHTML = `<input type="checkbox" value="${k}"><span>${fx.nome}</span><span class="n" data-n="${k}">0</span>`;
@@ -346,7 +388,28 @@ function montarFiltros() {
       aplicarFiltros();
     });
     box.appendChild(l);
-  });
+  }
+}
+
+// com "Só o que aparece no mapa" ligado, a lista acompanha o mapa ao arrastar/dar zoom (como no Booking)
+map.on('moveend', () => { if (filtrosAtivos.has('area')) aplicarFiltros(); else atualizarContadoresExtras(); });
+
+// ---------- compartilhar ponto (link abre o mapa já no ponto) ----------
+async function compartilhar(p) {
+  const url = `${location.origin}${location.pathname}#ponto-${p.id}`;
+  const dados = { title: `${p.nome} · EcoXanxerê`, text: `Ponto de descarte de ${NOMES_TIPO[p.tipo].toLowerCase()}: ${p.nome}`, url };
+  if (navigator.share) { try { await navigator.share(dados); } catch { /* cancelado */ } return; }
+  try { await navigator.clipboard.writeText(url); toast('Link copiado!'); }
+  catch { prompt('Copie o link do ponto:', url); }
+}
+
+function abrirPontoDoLink() {
+  const m = location.hash.match(/^#ponto-(\d+)$/);
+  if (!m) return;
+  const reg = registros.find(r => r.ponto.id === Number(m[1]));
+  if (!reg) return;
+  map.setView([reg.ponto.lat, reg.ponto.lng], 17);
+  reg.marker.openPopup();
 }
 
 function atualizarContadoresExtras() {
@@ -789,4 +852,6 @@ document.addEventListener('keydown', (e) => {
   atualizarModoAdmin();
   await carregar();
   topoDaLista();
+  abrirPontoDoLink();
 })();
+window.addEventListener('hashchange', abrirPontoDoLink);
