@@ -177,9 +177,8 @@ if CONFIAR_PROXY:
     # o proxy avisa que a conexão original era HTTPS (necessário para os cookies seguros)
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
-# Mostra no site o aviso de que os pontos são fictícios. Defina MODO_DEMONSTRACAO=0
-# quando o mapa tiver só pontos confirmados.
-MODO_DEMONSTRACAO = os.environ.get('MODO_DEMONSTRACAO', '1') == '1'
+# Aviso de pontos fictícios: desligado. Defina MODO_DEMONSTRACAO=1 só para testes
+MODO_DEMONSTRACAO = os.environ.get('MODO_DEMONSTRACAO', '0') == '1'
 
 # Distância (em metros) abaixo da qual dois pontos do mesmo tipo são marcados como possível duplicado
 DISTANCIA_DUPLICADO_M = 100
