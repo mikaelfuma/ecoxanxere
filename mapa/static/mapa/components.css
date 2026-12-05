@@ -895,3 +895,31 @@ body.lista-recolhida .btn-recolher svg { transform: rotate(180deg); }
   .painel-guia { top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-height: 82%; border-radius: 18px 18px 0 0; z-index: 1100; }
   @keyframes entrar { from { opacity: 0; transform: translateY(24px); } }
 }
+
+/* Favoritos (coração na foto, como no Booking) */
+.btn-fav {
+  position: absolute; top: 6px; right: 6px; z-index: 1;
+  width: 32px; height: 32px; border-radius: 50%; border: none; cursor: pointer;
+  background: rgba(255,255,255,0.92); color: var(--ink); box-shadow: var(--shadow-sm);
+  display: flex; align-items: center; justify-content: center;
+}
+.btn-fav svg { fill: transparent; transition: transform 0.15s; }
+.btn-fav:hover svg { transform: scale(1.12); }
+.btn-fav.ativo { color: #D4111E; }
+.btn-fav.ativo svg { fill: currentColor; }
+
+/* Links do card */
+.card-links { display: flex; gap: 0.9rem; margin-top: auto; padding-top: 0.2rem; }
+.card-link {
+  background: none; border: none; padding: 0; cursor: pointer;
+  font-family: var(--font-body); font-size: 0.72rem; font-weight: 600;
+  color: var(--primary); text-decoration: underline;
+}
+.card-link:hover { color: var(--primary-dark); }
+
+.popup-compartilhar {
+  margin-top: 0.4rem; width: 100%; padding: 0.4rem; border-radius: 8px;
+  border: none; background: var(--primary-soft); color: var(--primary);
+  font-family: var(--font-body); font-size: 0.7rem; font-weight: 700; cursor: pointer;
+}
+.popup-compartilhar:hover { background: rgba(0,108,228,0.18); }
