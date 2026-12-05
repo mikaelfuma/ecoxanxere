@@ -54,5 +54,5 @@ Use HTTPS (assim o login não trafega aberto) e, em produção, sirva a pasta `m
 
 Com `CONFIAR_PROXY=1` o Django também entende que a conexão original era HTTPS (`X-Forwarded-Proto`).
 Com `DEBUG=0` o site não sobe sem `SECRET_KEY` definida.
-O aviso "Versão de demonstração" aparece no topo do mapa; quando só houver pontos confirmados, defina `MODO_DEMONSTRACAO=0`.
+O aviso "Versão de demonstração" vem desligado. Para mostrá-lo (ex.: testando com `seed_pontos`), defina `MODO_DEMONSTRACAO=1`.
 Na área de administração, sugestões pendentes a menos de 100 m de outro ponto do mesmo tipo aparecem como **Possível duplicado**.
