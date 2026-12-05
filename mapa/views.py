@@ -53,7 +53,7 @@ def staff_required(view):
 
 @ensure_csrf_cookie
 def index(request):
-    return render(request, "mapa/index.html", {"modo_demonstracao": settings.MODO_DEMONSTRACAO})
+    return render(request, "mapa/index.html", {"modo_demonstracao": settings.MODO_DEMONSTRACAO, "guia": guia_com_icones()})
 
 
 # ---------- público ----------
@@ -328,6 +328,9 @@ GUIA = [
 ]
 
 
+def guia_com_icones():
+    return [dict(g, svg=mark_safe(SVG[g["tipo"]])) for g in GUIA]
+
+
 def como_descartar(request):
-    guia = [dict(g, svg=mark_safe(SVG[g["tipo"]])) for g in GUIA]
-    return render(request, "mapa/como_descartar.html", {"guia": guia})
+    return render(request, "mapa/como_descartar.html", {"guia": guia_com_icones()})

@@ -720,20 +720,13 @@ body.escolhendo #map .leaflet-interactive { cursor: crosshair; }
 .dist { color: var(--primary); font-weight: 700; }
 .dist-popup { color: var(--primary); }
 
-.btn-distancia {
-  width: 100%; margin-bottom: 0.7rem; padding: 0.5rem;
-  border: 1px solid var(--line); border-radius: var(--radius-sm);
-  background: transparent; color: var(--ink);
-  font-family: var(--font-body); font-size: 0.76rem; font-weight: 600; cursor: pointer;
-}
-.btn-distancia:hover { border-color: var(--primary); color: var(--primary); }
-
 .link-topo, .link-como {
   color: var(--ink-soft); font-size: 0.78rem; font-weight: 600; text-decoration: none;
+  background: none; border: none; cursor: pointer; font-family: var(--font-body);
 }
 .link-topo { align-self: center; }
 .link-topo:hover, .link-como:hover { color: var(--primary); }
-.link-como { display: block; text-align: center; padding: 0.7rem 0 0; }
+.link-como { display: block; width: 100%; text-align: center; padding: 0.7rem 0 0; }
 
 .popup-reportar {
   margin-top: 0.4rem; width: 100%; padding: 0.35rem;
@@ -762,3 +755,143 @@ body.escolhendo #map .leaflet-interactive { cursor: crosshair; }
 .leaflet-container .popup-rota, .leaflet-container .popup-info a { color: var(--primary); }
 .leaflet-container .popup-rota:hover { color: var(--primary-dark); }
 .popup-card b.dist-popup { display: inline; margin: 0; font-size: inherit; font-family: var(--font-body); }
+
+/* ================= Inspirado no Booking ================= */
+
+/* Ordenar por (botão arredondado no topo da lista) */
+.barra-ordenar { margin-bottom: 0.6rem; }
+.ordenar {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.4rem 0.75rem; border: 1px solid var(--line); border-radius: 999px;
+  font-size: 0.78rem; font-weight: 600; color: var(--ink); background: var(--surface); cursor: pointer;
+}
+.ordenar:hover { border-color: var(--primary); }
+.ordenar select {
+  border: none; background: transparent; font: inherit; color: var(--ink); cursor: pointer; padding-right: 0.1rem;
+}
+.ordenar select:focus { outline: none; }
+
+/* Filtrar resultados por (checkbox + contagem) */
+.mais-filtros { border: 1px solid var(--line); border-radius: var(--radius-sm); margin-bottom: 0.7rem; }
+.mais-filtros summary {
+  cursor: pointer; list-style: none; padding: 0.55rem 0.75rem;
+  font-size: 0.8rem; font-weight: 700; display: flex; align-items: center; gap: 0.4rem;
+}
+.mais-filtros summary::after { content: '▾'; margin-left: auto; color: var(--ink-soft); }
+.mais-filtros[open] summary::after { content: '▴'; }
+.contagem-filtros {
+  background: var(--primary); color: var(--primary-ink); border-radius: 999px;
+  font-size: 0.66rem; padding: 0.05rem 0.45rem;
+}
+.lista-filtros { padding: 0 0.75rem 0.6rem; display: flex; flex-direction: column; }
+.filtro-opcao {
+  display: flex; align-items: center; gap: 0.55rem; padding: 0.38rem 0;
+  font-size: 0.8rem; color: var(--ink); cursor: pointer;
+}
+.filtro-opcao input { width: 18px; height: 18px; accent-color: var(--primary); flex: none; }
+.filtro-opcao .n { margin-left: auto; color: var(--ink-soft); font-size: 0.74rem; }
+.filtro-opcao.vazio { color: var(--ink-soft); }
+.titulo-filtros { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); margin: 0.5rem 0 0.1rem; }
+
+.resumo-resultados { font-size: 0.78rem; font-weight: 700; margin-bottom: 0.5rem; }
+
+/* Card: nome em azul e selo verde, como no Booking */
+#lista-pontos li.card-ponto .info b { color: var(--primary); }
+.selo-verificado {
+  display: inline-flex; align-items: center; gap: 0.25rem;
+  font-size: 0.68rem; font-weight: 700; color: #fff; background: #008009;
+  padding: 0.15rem 0.45rem; border-radius: 5px; margin-bottom: 0.35rem;
+}
+.aceita-card { font-size: 0.7rem; color: #008009; font-weight: 600; margin-bottom: 0.35rem; }
+#lista-pontos li.card-ponto.destacado { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary), var(--shadow-md); }
+
+/* Marcador em "pílula" (como os de preço do Booking) */
+.pino-wrap { background: none; border: none; }
+.pino {
+  position: absolute; left: 0; bottom: 0; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap;
+  padding: 0.25rem 0.55rem 0.25rem 0.4rem; border-radius: 6px;
+  background: var(--cor); color: #fff; border: 2px solid #fff;
+  font-family: var(--font-body); font-size: 0.72rem; font-weight: 700;
+  box-shadow: 0 2px 6px rgba(26,26,26,0.35);
+  transition: transform 0.12s, background 0.12s;
+}
+.pino::after {
+  content: ''; position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%);
+  border: 5px solid transparent; border-top-color: #fff; border-bottom: 0;
+}
+.pino.ativo { transform: translateX(-50%) scale(1.15); background: #1A1A1A; }
+.pino.inativo { opacity: 0.55; }
+
+/* Botão de recolher a lista (seta na borda do mapa) */
+.btn-recolher {
+  position: absolute; top: 12px; left: 12px; z-index: 500;
+  width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-sm);
+}
+.btn-recolher:hover { color: var(--primary); }
+body.lista-recolhida .btn-recolher svg { transform: rotate(180deg); }
+
+/* Botão "Como descartar?" bem visível em cima do mapa */
+.btn-guia {
+  position: absolute; top: 12px; right: 12px; z-index: 500;
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  padding: 0.6rem 1rem; border-radius: 999px; border: none;
+  background: var(--primary); color: var(--primary-ink);
+  font-family: var(--font-body); font-size: 0.85rem; font-weight: 700; cursor: pointer;
+  box-shadow: var(--shadow-lg); animation: pulsar 2.4s ease-out 1s 3;
+}
+.btn-guia:hover { background: var(--primary-dark); }
+@keyframes pulsar {
+  0% { box-shadow: 0 0 0 0 rgba(0,108,228,0.55), var(--shadow-lg); }
+  100% { box-shadow: 0 0 0 14px rgba(0,108,228,0), var(--shadow-lg); }
+}
+
+/* Painel "Como descartar" por cima do mapa, sem sair da página */
+.painel-guia {
+  position: absolute; top: 12px; right: 12px; bottom: 12px; z-index: 1001;
+  width: min(440px, calc(100% - 24px));
+  display: flex; flex-direction: column;
+  background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--shadow-lg);
+  animation: entrar 0.2s ease-out;
+}
+@keyframes entrar { from { opacity: 0; transform: translateX(16px); } }
+.guia-topo { display: flex; align-items: flex-start; gap: 0.8rem; padding: 1rem 1rem 0.6rem; }
+.guia-topo h2 { font-family: var(--font-display); font-size: 1.15rem; }
+.guia-topo p { font-size: 0.76rem; color: var(--ink-soft); margin-top: 0.15rem; }
+.fechar-guia {
+  margin-left: auto; flex: none; width: 32px; height: 32px; border-radius: 50%;
+  border: none; background: var(--bg); cursor: pointer; font-size: 0.9rem; color: var(--ink);
+}
+.fechar-guia:hover { background: var(--line); }
+.guia-abas { display: flex; gap: 0.4rem; padding: 0 1rem 0.7rem; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); }
+.guia-aba {
+  flex: none; display: inline-flex; align-items: center; gap: 0.35rem;
+  padding: 0.4rem 0.7rem; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink); font-family: var(--font-body);
+  font-size: 0.74rem; font-weight: 600; cursor: pointer;
+}
+.guia-aba svg { color: var(--cor); }
+.guia-aba.ativa { background: var(--cor); border-color: var(--cor); color: #fff; }
+.guia-aba.ativa svg { color: #fff; }
+.guia-corpo { overflow-y: auto; padding: 0.9rem 1rem 1rem; font-size: 0.85rem; line-height: 1.5; }
+.guia-item .porque { margin-bottom: 0.6rem; }
+.guia-item h3 { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); margin: 0.8rem 0 0.35rem; }
+.guia-item ol, .guia-item ul { padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.guia-item .nao li::marker { color: var(--pilhas); }
+.guia-item .base { margin-top: 0.9rem; padding-top: 0.7rem; border-top: 1px solid var(--line); font-size: 0.74rem; color: var(--ink-soft); }
+.guia-ver { margin-top: 0.9rem; width: 100%; }
+.popup-guia {
+  margin-top: 0.3rem; width: 100%; padding: 0.4rem; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  font-family: var(--font-body); font-size: 0.7rem; font-weight: 600; cursor: pointer;
+}
+.popup-guia:hover { border-color: var(--primary); color: var(--primary); }
+
+@media (max-width: 768px) {
+  .btn-recolher { display: none; }
+  .btn-guia { top: auto; bottom: 16px; left: 50%; right: auto; transform: translateX(-50%); }
+  .painel-guia { top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-height: 82%; border-radius: 18px 18px 0 0; z-index: 1100; }
+  @keyframes entrar { from { opacity: 0; transform: translateY(24px); } }
+}

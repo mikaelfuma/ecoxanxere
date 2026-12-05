@@ -141,20 +141,19 @@ const campoBusca = document.getElementById('busca');
 const STATUS_NOME = { pendente: 'Pendente', aprovado: 'Aprovado', rejeitado: 'Rejeitado' };
 
 // ---------- marcador, popup e item da lista ----------
-function iconePara(tipo) {
+const NOMES_CURTOS = {
+  pilhas: 'Pilhas', medicamentos: 'Remédios', oleo: 'Óleo', eletronicos: 'Eletrônicos', lampadas: 'Lâmpadas'
+};
+
+// marcador em "pílula" com ícone + nome curto, no estilo dos preços do Booking
+function iconePara(p) {
+  const inativo = p.status && p.status !== 'aprovado' ? ' inativo' : '';
   return L.divIcon({
-    className: '',
-    html: `<div style="
-      width:30px;height:30px;border-radius:50% 50% 50% 0;
-      background:${CORES[tipo]};border:2.5px solid #fff;
-      transform:rotate(-45deg);color:#fff;
-      display:flex;align-items:center;justify-content:center;
-      box-shadow:0 3px 8px rgba(32,35,42,0.35);">
-      <span style="transform:rotate(45deg);display:flex;">${svgIcone(tipo, 14)}</span>
-    </div>`,
-    iconSize: [30, 30],
-    iconAnchor: [15, 30],
-    popupAnchor: [0, -28]
+    className: 'pino-wrap',
+    html: `<div class="pino${inativo}" style="--cor:${CORES[p.tipo]}">${svgIcone(p.tipo, 13)}${NOMES_CURTOS[p.tipo]}</div>`,
+    iconSize: [0, 0],
+    iconAnchor: [0, 7],
+    popupAnchor: [0, -34]
   });
 }
 
@@ -197,10 +196,12 @@ function popupEl(p) {
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
         Como chegar
       </a>
+      <button type="button" class="popup-guia">Como descartar ${esc(NOMES_CURTOS[p.tipo].toLowerCase())}?</button>
       ${admin ? '<button type="button" class="popup-editar">Editar ponto</button>' : '<button type="button" class="popup-reportar">Reportar problema</button>'}
     </div>`;
   const bt = el.querySelector('.popup-editar');
   if (bt) bt.addEventListener('click', () => abrirEditor(p));
+  el.querySelector('.popup-guia').addEventListener('click', () => abrirGuia(p.tipo));
   const br = el.querySelector('.popup-reportar');
   if (br) br.addEventListener('click', () => abrirRelato(p));
   return el;
@@ -241,6 +242,8 @@ function itemListaEl(p, aoClicar) {
       <b>${esc(p.nome)}</b>
       <span class="local">${esc(p.bairro)} · Xanxerê${distKm(p) != null ? ` · <span class="dist">a ${fmtDist(distKm(p))}</span>` : ''}</span>
       ${contatos ? `<div class="contatos">${contatos}</div>` : ''}
+      ${p.aceita ? `<span class="aceita-card">✓ ${esc(p.aceita)}</span>` : ''}
+      ${p.verificado_em ? `<span class="selo-verificado">Verificado em ${dataBR(p.verificado_em)}</span>` : ''}
       <span class="badge" style="background:${cor}17;color:${cor};">${NOMES_TIPO[p.tipo]}</span>
       ${admin && p.status !== 'aprovado' ? `<span class="badge-status badge-${p.status}">${STATUS_NOME[p.status]}</span>` : ''}
       ${admin && p.duplicado_de && p.duplicado_de.length ? `<span class="badge-status badge-duplicado" title="Perto de: ${esc(p.duplicado_de.join(', '))}">Possível duplicado</span>` : ''}
@@ -262,16 +265,29 @@ function itemListaEl(p, aoClicar) {
 }
 
 function registrarPonto(p) {
-  const marker = L.marker([p.lat, p.lng], { icon: iconePara(p.tipo) });
+  const marker = L.marker([p.lat, p.lng], { icon: iconePara(p) });
   marker.bindPopup(() => popupEl(p));
-  if (p.status && p.status !== 'aprovado') marker.setOpacity(0.55);
 
   const li = itemListaEl(p, () => {
     map.setView([p.lat, p.lng], 17);
     marker.openPopup();
     sidebar.classList.remove('aberta');
   });
-  registros.push({ ponto: p, marker, li });
+  const reg = { ponto: p, marker, li };
+  registros.push(reg);
+
+  // passar o mouse no card destaca o marcador, e vice-versa
+  li.addEventListener('mouseenter', () => destacar(reg, true));
+  li.addEventListener('mouseleave', () => destacar(reg, false));
+  marker.on('mouseover', () => destacar(reg, true));
+  marker.on('mouseout', () => destacar(reg, false));
+}
+
+function destacar({ marker, li }, ligado) {
+  li.classList.toggle('destacado', ligado);
+  const pino = marker.getElement() && marker.getElement().querySelector('.pino');
+  if (pino) pino.classList.toggle('ativo', ligado);
+  marker.setZIndexOffset(ligado ? 1000 : 0);
 }
 
 function limpar() {
@@ -290,7 +306,8 @@ async function carregar() {
     return;
   }
   r.data.forEach(p => { PONTOS.push(p); registrarPonto(p); });
-  if (posUsuario) ordenarPorDistancia();
+  montarFiltros();
+  ordenar();
   aplicarFiltros();
   carregarRelatos();
 }
@@ -298,6 +315,51 @@ async function carregar() {
 function topoDaLista() { sidebar.scrollTop = 0; }
 
 // ---------- filtros ----------
+// filtros extras com checkbox e contagem (como o "Filtrar resultados por" do Booking)
+const SEIS_MESES = 183 * 24 * 3600 * 1000;
+const FILTROS_EXTRAS = {
+  verificado: { nome: 'Verificado nos últimos 6 meses', teste: p => p.verificado_em && (Date.now() - new Date(p.verificado_em)) < SEIS_MESES },
+  horario: { nome: 'Com horário informado', teste: p => !!p.horario },
+  telefone: { nome: 'Com telefone', teste: p => !!p.telefone },
+  endereco: { nome: 'Com endereço', teste: p => !!p.endereco },
+  foto: { nome: 'Com foto do local', teste: p => !!p.imagem }
+};
+const filtrosAtivos = new Set();
+
+function passaExtras(p) {
+  return [...filtrosAtivos].every(k => FILTROS_EXTRAS[k].teste(p));
+}
+
+function montarFiltros() {
+  const box = document.getElementById('lista-filtros');
+  if (box.childElementCount) return;
+  box.innerHTML = '<p class="titulo-filtros">Informações do ponto</p>';
+  Object.entries(FILTROS_EXTRAS).forEach(([k, fx]) => {
+    const l = document.createElement('label');
+    l.className = 'filtro-opcao';
+    l.innerHTML = `<input type="checkbox" value="${k}"><span>${fx.nome}</span><span class="n" data-n="${k}">0</span>`;
+    l.querySelector('input').addEventListener('change', (e) => {
+      e.target.checked ? filtrosAtivos.add(k) : filtrosAtivos.delete(k);
+      const c = document.getElementById('contagem-filtros');
+      c.textContent = filtrosAtivos.size;
+      c.hidden = !filtrosAtivos.size;
+      aplicarFiltros();
+    });
+    box.appendChild(l);
+  });
+}
+
+function atualizarContadoresExtras() {
+  const base = PONTOS.filter(p => passaStatus(p) && (tipoAtivo === 'todos' || p.tipo === tipoAtivo));
+  Object.entries(FILTROS_EXTRAS).forEach(([k, fx]) => {
+    const n = base.filter(fx.teste).length;
+    const el = document.querySelector(`[data-n="${k}"]`);
+    if (!el) return;
+    el.textContent = n;
+    el.parentElement.classList.toggle('vazio', n === 0);
+  });
+}
+
 function passaStatus(p) {
   return !admin || statusAtivo === 'todos' || p.status === statusAtivo;
 }
@@ -318,13 +380,17 @@ function aplicarFiltros() {
   registros.forEach(({ ponto, marker, li }) => {
     const mostra = passaStatus(ponto)
       && (tipoAtivo === 'todos' || ponto.tipo === tipoAtivo)
+      && passaExtras(ponto)
       && (!termo || ponto.nome.toLowerCase().includes(termo) || ponto.bairro.toLowerCase().includes(termo));
     li.style.display = mostra ? 'flex' : 'none';
     if (mostra) { camada.addLayer(marker); visiveis++; } else { camada.removeLayer(marker); }
   });
 
   atualizarContadoresChips();
+  atualizarContadoresExtras();
   document.getElementById('contagem').textContent = visiveis;
+  document.getElementById('resumo-resultados').textContent =
+    `${visiveis} ${visiveis === 1 ? 'ponto encontrado' : 'pontos encontrados'}`;
   const v = document.getElementById('vazio');
   v.textContent = 'Nenhum ponto encontrado com esse filtro.';
   v.style.display = visiveis === 0 ? 'block' : 'none';
@@ -562,9 +628,18 @@ async function mudarStatus(p, status) {
   toast(status === 'aprovado' ? 'Ponto aprovado e publicado.' : 'Ponto rejeitado.');
 }
 
-// ---------- distância até o usuário ----------
-function ordenarPorDistancia() {
-  registros.sort((a, b) => distKm(a.ponto) - distKm(b.ponto));
+// ---------- ordenar (como o "Ordenar por" do Booking) ----------
+const campoOrdenar = document.getElementById('ordenar');
+const ORDENS = {
+  recomendados: (a, b) => (b.verificado_em ? 1 : 0) - (a.verificado_em ? 1 : 0) || a.nome.localeCompare(b.nome, 'pt-BR'),
+  perto: (a, b) => distKm(a) - distKm(b),
+  nome: (a, b) => a.nome.localeCompare(b.nome, 'pt-BR'),
+  verificado: (a, b) => (b.verificado_em || '').localeCompare(a.verificado_em || '')
+};
+
+function ordenar() {
+  const modo = campoOrdenar.value === 'perto' && !posUsuario ? 'recomendados' : campoOrdenar.value;
+  registros.sort((a, b) => ORDENS[modo](a.ponto, b.ponto));
   registros.forEach(({ li }) => lista.appendChild(li));
 }
 
@@ -576,14 +651,60 @@ function atualizarDistancias() {
     if (!d) { local.append(' · '); d = document.createElement('span'); d.className = 'dist'; local.appendChild(d); }
     d.textContent = `a ${fmtDist(distKm(ponto))}`;
   });
-  ordenarPorDistancia();
-  document.getElementById('btn-distancia').textContent = 'Ordenado do mais perto ao mais longe';
+  campoOrdenar.value = 'perto';
+  ordenar();
   toast('Lista ordenada do ponto mais perto ao mais longe.');
 }
 
-document.getElementById('btn-distancia').addEventListener('click', () => {
-  if (posUsuario) atualizarDistancias(); else localizarUsuario();
+campoOrdenar.addEventListener('change', () => {
+  if (campoOrdenar.value === 'perto' && !posUsuario) { localizarUsuario(); return; }
+  ordenar();
+  topoDaLista();
 });
+
+// ---------- recolher a lista (mapa em tela cheia) ----------
+document.getElementById('btn-recolher').addEventListener('click', () => {
+  const recolhida = document.body.classList.toggle('lista-recolhida');
+  const b = document.getElementById('btn-recolher');
+  b.title = recolhida ? 'Mostrar lista' : 'Esconder lista';
+  b.setAttribute('aria-label', b.title);
+  map.invalidateSize();
+});
+
+// ---------- "Como descartar" por cima do mapa ----------
+const painelGuia = document.getElementById('painel-guia');
+
+function mostrarAbaGuia(tipo) {
+  document.querySelectorAll('.guia-aba').forEach(a => {
+    const ativa = a.dataset.tipo === tipo;
+    a.classList.toggle('ativa', ativa);
+    a.setAttribute('aria-selected', ativa);
+    if (ativa) a.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  });
+  document.querySelectorAll('.guia-item').forEach(i => { i.hidden = i.dataset.tipo !== tipo; });
+  painelGuia.querySelector('.guia-corpo').scrollTop = 0;
+}
+
+function abrirGuia(tipo) {
+  const inicial = tipo || (tipoAtivo !== 'todos' ? tipoAtivo : 'pilhas');
+  map.closePopup();
+  sidebar.classList.remove('aberta');
+  painelGuia.hidden = false;
+  mostrarAbaGuia(inicial);
+}
+
+function fecharGuia() { painelGuia.hidden = true; }
+
+document.querySelectorAll('[data-abrir-guia]').forEach(b => b.addEventListener('click', () => abrirGuia()));
+document.querySelectorAll('.guia-aba').forEach(a => a.addEventListener('click', () => mostrarAbaGuia(a.dataset.tipo)));
+document.getElementById('fechar-guia').addEventListener('click', fecharGuia);
+document.querySelectorAll('.guia-ver').forEach(b => b.addEventListener('click', () => {
+  const chip = document.querySelector(`.chip[data-tipo="${b.dataset.tipo}"]`);
+  if (chip) chip.click();
+  fecharGuia();
+  const vis = registros.filter(r => camada.hasLayer(r.marker));
+  if (vis.length) map.fitBounds(L.latLngBounds(vis.map(r => r.marker.getLatLng())), { padding: [60, 60], maxZoom: 16 });
+}));
 
 // ---------- reportar problema (público) ----------
 let pontoRelato = null;
@@ -657,6 +778,7 @@ document.addEventListener('keydown', (e) => {
   modalPonto.hidden = true;
   f('modal-relato').hidden = true;
   f('modal-relatos').hidden = true;
+  fecharGuia();
   if (escolhendoPosicao) { escolhendoPosicao = false; document.body.classList.remove('escolhendo'); modalPonto.hidden = false; }
 });
 
