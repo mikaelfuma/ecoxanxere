@@ -24,9 +24,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
-<link rel="stylesheet" href="{% static 'mapa/variables.css' %}?v=7">
-<link rel="stylesheet" href="{% static 'mapa/layout.css' %}?v=7">
-<link rel="stylesheet" href="{% static 'mapa/components.css' %}?v=7">
+<link rel="stylesheet" href="{% static 'mapa/variables.css' %}?v=8">
+<link rel="stylesheet" href="{% static 'mapa/layout.css' %}?v=8">
+<link rel="stylesheet" href="{% static 'mapa/components.css' %}?v=8">
 </head>
 <body>
 
@@ -131,11 +131,12 @@
           <button type="button" id="fechar-guia" class="fechar-guia" aria-label="Fechar">✕</button>
         </div>
         <div class="guia-abas" role="tablist">
-          {% for g in guia %}<button type="button" role="tab" class="guia-aba" data-tipo="{{ g.tipo }}" style="--cor: {{ g.cor }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{{ g.svg }}</svg>{{ g.nome }}</button>{% endfor %}
+          {% for g in guia %}<button type="button" role="tab" class="guia-aba" data-tipo="{{ g.tipo }}" style="--cor: {{ g.cor }}" title="{{ g.nome }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{{ g.svg }}</svg><span>{{ g.curto }}</span></button>{% endfor %}
         </div>
         <div class="guia-corpo">
           {% for g in guia %}
           <article class="guia-item" data-tipo="{{ g.tipo }}" role="tabpanel" hidden>
+            <h3 class="guia-nome" style="--cor: {{ g.cor }}">{{ g.nome }}</h3>
             <p class="porque"><b>Por que não jogar no lixo comum?</b> {{ g.porque }}</p>
             <h3>Como fazer</h3>
             <ol>{% for item in g.como %}<li>{{ item }}</li>{% endfor %}</ol>
@@ -301,6 +302,6 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-  <script src="{% static 'mapa/script.js' %}?v=7"></script>
+  <script src="{% static 'mapa/script.js' %}?v=8"></script>
 </body>
 </html>
