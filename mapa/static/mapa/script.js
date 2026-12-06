@@ -821,7 +821,6 @@ function mostrarAbaGuia(tipo) {
     const ativa = a.dataset.tipo === tipo;
     a.classList.toggle('ativa', ativa);
     a.setAttribute('aria-selected', ativa);
-    if (ativa) a.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   });
   document.querySelectorAll('.guia-item').forEach(i => { i.hidden = i.dataset.tipo !== tipo; });
   painelGuia.querySelector('.guia-corpo').scrollTop = 0;
@@ -834,7 +833,6 @@ function abrirGuia(tipo) {
   if (!painelSug.hidden) minimizarSug(true);
   painelGuia.hidden = false;
   mostrarAbaGuia(inicial);
-  requestAnimationFrame(() => atualizarRolagemGuia());
 }
 
 function fecharGuia() { painelGuia.hidden = true; }
@@ -961,7 +959,6 @@ function rolagemLateral(el) {
   return atualizar;
 }
 
-const atualizarRolagemGuia = rolagemLateral(document.querySelector('.guia-abas'));
 rolagemLateral(document.getElementById('filtros'));
 
 // ---------- início ----------

@@ -861,7 +861,7 @@ body.lista-recolhida .btn-recolher svg { transform: rotate(180deg); }
 /* Painel "Como descartar" por cima do mapa, sem sair da página */
 .painel-guia {
   position: absolute; top: 12px; right: 12px; bottom: 12px; z-index: 1001;
-  width: min(440px, calc(100% - 24px));
+  width: min(480px, calc(100% - 24px));
   display: flex; flex-direction: column;
   background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--shadow-lg);
   animation: entrar 0.2s ease-out;
@@ -875,16 +875,27 @@ body.lista-recolhida .btn-recolher svg { transform: rotate(180deg); }
   border: none; background: var(--bg); cursor: pointer; font-size: 0.9rem; color: var(--ink);
 }
 .fechar-guia:hover { background: var(--line); }
-.guia-abas { display: flex; gap: 0.4rem; padding: 0 1rem 0.7rem; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); }
+/* os 5 materiais sempre visíveis: 3 em cima e 2 embaixo */
+.guia-abas {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 0.45rem;
+  padding: 0 1rem 0.8rem; border-bottom: 1px solid var(--line);
+}
 .guia-aba {
-  flex: none; display: inline-flex; align-items: center; gap: 0.35rem;
-  padding: 0.4rem 0.7rem; border-radius: 999px; border: 1px solid var(--line);
+  flex: 0 0 calc((100% - 0.9rem) / 3);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3rem;
+  padding: 0.55rem 0.3rem; border-radius: 12px; border: 1.5px solid var(--line);
   background: var(--surface); color: var(--ink); font-family: var(--font-body);
-  font-size: 0.74rem; font-weight: 600; cursor: pointer;
+  font-size: 0.74rem; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
 }
 .guia-aba svg { color: var(--cor); }
+.guia-aba:hover { border-color: var(--cor); }
 .guia-aba.ativa { background: var(--cor); border-color: var(--cor); color: #fff; }
 .guia-aba.ativa svg { color: #fff; }
+.guia-nome {
+  font-family: var(--font-display); font-size: 1rem !important; text-transform: none !important;
+  letter-spacing: 0 !important; color: var(--cor) !important; margin: 0 0 0.5rem !important;
+}
 .guia-corpo { overflow-y: auto; padding: 0.9rem 1rem 1rem; font-size: 0.85rem; line-height: 1.5; }
 .guia-item .porque { margin-bottom: 0.6rem; }
 .guia-item h3 { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); margin: 0.8rem 0 0.35rem; }
@@ -1027,7 +1038,3 @@ body.escolhendo .acoes-mapa { display: none; }
 .rolagem.tem-esq .seta-esq, .rolagem.tem-dir .seta-dir { display: flex; }
 @keyframes cutucar { 0%, 100% { transform: translateY(-50%); } 50% { transform: translate(4px, -50%); } }
 
-/* as abas do guia ficam num bloco com a linha de baixo */
-.painel-guia .rolagem { border-bottom: 1px solid var(--line); }
-.painel-guia .rolagem .seta-rolagem { top: calc(50% - 0.35rem); }
-.painel-guia .guia-abas { border-bottom: none; }
