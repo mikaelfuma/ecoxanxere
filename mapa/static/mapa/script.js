@@ -31,7 +31,7 @@ function localizarUsuario() {
       const { latitude, longitude } = pos.coords;
       if (marcadorUsuario) map.removeLayer(marcadorUsuario);
       marcadorUsuario = L.circleMarker([latitude, longitude], {
-        radius: 8, color: '#fff', weight: 3, fillColor: '#3E7CB1', fillOpacity: 1
+        radius: 8, color: '#fff', weight: 3, fillColor: '#1A73E8', fillOpacity: 1
       }).addTo(map);
       map.setView([latitude, longitude], 15);
       posUsuario = { lat: latitude, lng: longitude };
@@ -48,11 +48,11 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 
 // Cores por tipo de resíduo (mesma saturação/luminosidade, matizes espaçados)
 const CORES = {
-  pilhas: '#D64550',
-  medicamentos: '#3BA99C',
-  oleo: '#E2A33D',
-  eletronicos: '#6B5FD1',
-  lampadas: '#3E7CB1'
+  pilhas: '#C4533E',
+  medicamentos: '#2A8C80',
+  oleo: '#B07A1E',
+  eletronicos: '#6A5A9E',
+  lampadas: '#3A739E'
 };
 
 // Ícones em linha (estilo lucide), não emoji — consistentes em qualquer aparelho
@@ -710,6 +710,7 @@ function atualizarModoAdmin() {
   document.body.classList.toggle('modo-admin', admin);
   document.getElementById('barra-admin').hidden = !admin;
   document.querySelectorAll('[data-sugerir]').forEach(b => { b.hidden = admin; });
+  document.getElementById('btn-materiais').hidden = admin;
   if (admin) encerrarSugestao();
   // o botão só existe para sair; para entrar, a equipe acessa /admin
   btnLogin.hidden = !admin;
@@ -1152,6 +1153,8 @@ rolagemLateral(document.getElementById('filtros'));
   admin = !!(me.ok && me.data && me.data.admin);
   atualizarModoAdmin();
   await carregar();
+  // a tela inicial não aparece para quem abriu um link de ponto, a administração ou já está logado
+  if (!admin && !location.hash.startsWith('#ponto-') && !document.body.hasAttribute('data-abrir-login')) abrirInicio();
   esconderCarregando();
   topoDaLista();
   abrirPontoDoLink();
@@ -1159,6 +1162,60 @@ rolagemLateral(document.getElementById('filtros'));
   else voltarParaInicio();
 })();
 window.addEventListener('hashchange', abrirPontoDoLink);
+
+// ---------- tela inicial: "O que você quer descartar?" ----------
+const telaInicio = document.getElementById('inicio');
+const opcoesInicio = document.getElementById('inicio-opcoes');
+const NOMES_INICIO = {
+  pilhas: 'Pilhas e baterias', medicamentos: 'Medicamentos', oleo: 'Óleo de cozinha',
+  eletronicos: 'Eletrônicos', lampadas: 'Lâmpadas'
+};
+
+function montarInicio() {
+  opcoesInicio.innerHTML = '';
+  Object.keys(NOMES_INICIO).forEach(tipo => {
+    const n = PONTOS.filter(p => p.tipo === tipo && passaStatus(p)).length;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'inicio-opcao';
+    b.style.setProperty('--cor', CORES[tipo]);
+    b.innerHTML = `<span class="inicio-icone">${svgIcone(tipo, 26)}</span>
+      <span class="inicio-nome">${NOMES_INICIO[tipo]}</span>
+      <span class="inicio-n">${n === 0 ? 'Ainda sem pontos' : `${n} ${n === 1 ? 'ponto' : 'pontos'}`}</span>`;
+    b.addEventListener('click', () => escolherMaterial(tipo));
+    opcoesInicio.appendChild(b);
+  });
+}
+
+function abrirInicio() {
+  montarInicio();
+  telaInicio.hidden = false;
+  map.closePopup();
+}
+
+function fecharInicio() {
+  telaInicio.classList.add('saindo');
+  setTimeout(() => { telaInicio.hidden = true; telaInicio.classList.remove('saindo'); map.invalidateSize(); }, 250);
+}
+
+function escolherMaterial(tipo) {
+  const chip = document.querySelector(`.chip[data-tipo="${tipo}"]`);
+  if (chip) chip.click();
+  fecharInicio();
+  // aproxima o mapa nos pontos daquele material
+  const vis = registros.filter(r => camada.hasLayer(r.marker));
+  setTimeout(() => {
+    if (vis.length) map.fitBounds(L.latLngBounds(vis.map(r => r.marker.getLatLng())), { padding: [60, 60], maxZoom: 16 });
+  }, 260);
+}
+
+document.getElementById('inicio-mapa').addEventListener('click', () => {
+  const todos = document.querySelector('.chip[data-tipo="todos"]');
+  if (todos) todos.click();
+  fecharInicio();
+});
+document.getElementById('btn-materiais').addEventListener('click', abrirInicio);
+telaInicio.querySelector('[data-abrir-guia]').addEventListener('click', () => fecharInicio());
 
 // ---------- instalar como app (PWA) ----------
 if ('serviceWorker' in navigator) {
