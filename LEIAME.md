@@ -44,7 +44,7 @@ Os testes rodam em SQLite (não precisam do MySQL ligado) e cobrem os 12 cenári
 O público só vê pontos aprovados. Sugestões enviadas por visitantes ficam pendentes até você aprovar.
 Só usuários com permissão de equipe (`is_staff`) conseguem entrar. Depois de 5 senhas erradas, o IP fica bloqueado por 15 minutos.
 
-O `/admin/` padrão do Django continua disponível para criar outros usuários.
+Não há botão de login no site: a equipe entra pelo endereço `/admin`, que abre o mapa com a janela de login. O painel padrão do Django (para criar outros usuários) fica em `/django-admin/`.
 
 ## Antes de publicar de verdade
 Trocar a senha do MySQL (`root`/`1234` é só para desenvolvimento), definir as variáveis de ambiente `SECRET_KEY`, `DEBUG=0` e `ALLOWED_HOSTS=seudominio.com`, e rodar `python manage.py collectstatic`.

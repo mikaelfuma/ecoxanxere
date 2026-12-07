@@ -24,11 +24,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
-<link rel="stylesheet" href="{% static 'mapa/variables.css' %}?v=9">
-<link rel="stylesheet" href="{% static 'mapa/layout.css' %}?v=9">
-<link rel="stylesheet" href="{% static 'mapa/components.css' %}?v=9">
+<link rel="stylesheet" href="{% static 'mapa/variables.css' %}?v=10">
+<link rel="stylesheet" href="{% static 'mapa/layout.css' %}?v=10">
+<link rel="stylesheet" href="{% static 'mapa/components.css' %}?v=10">
 </head>
-<body>
+<body{% if abrir_login %} data-abrir-login{% endif %}>
 
   <header class="topbar">
     <div class="topbar-side"><button type="button" class="link-topo" data-abrir-guia>Como descartar</button></div>
@@ -203,7 +203,7 @@
 
       <button type="button" class="link-como" data-abrir-guia>Como descartar cada material</button>
 
-      <button id="btn-login" type="button" class="link-admin">Área da administração</button>
+      <button id="btn-login" type="button" class="link-admin" hidden>Sair da administração</button>
 
       <footer class="creditos">
         Projeto Integrador · IFSC Campus Xanxerê<br>
@@ -335,6 +335,6 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-  <script src="{% static 'mapa/script.js' %}?v=9"></script>
+  <script src="{% static 'mapa/script.js' %}?v=10"></script>
 </body>
 </html>

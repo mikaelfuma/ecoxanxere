@@ -56,7 +56,17 @@ def staff_required(view):
 
 @ensure_csrf_cookie
 def index(request):
-    return render(request, "mapa/index.html", {"modo_demonstracao": settings.MODO_DEMONSTRACAO, "guia": guia_com_icones()})
+    return render(request, "mapa/index.html", {
+        "modo_demonstracao": settings.MODO_DEMONSTRACAO,
+        "guia": guia_com_icones(),
+        "abrir_login": getattr(request, "abrir_login", False),
+    })
+
+
+def entrar_admin(request):
+    """Acesso da equipe: /admin abre o mapa com a janela de login."""
+    request.abrir_login = True
+    return index(request)
 
 
 # ---------- público ----------

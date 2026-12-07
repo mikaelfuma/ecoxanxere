@@ -638,26 +638,31 @@ function atualizarModoAdmin() {
   document.getElementById('barra-admin').hidden = !admin;
   document.querySelectorAll('[data-sugerir]').forEach(b => { b.hidden = admin; });
   if (admin) encerrarSugestao();
-  btnLogin.textContent = admin ? 'Sair da administração' : 'Área da administração';
+  // o botão só existe para sair; para entrar, a equipe acessa /admin
+  btnLogin.hidden = !admin;
   if (!admin) { statusAtivo = 'todos'; document.getElementById('filtro-status').value = 'todos'; }
 }
 
+function abrirLogin() {
+  document.getElementById('login-erro').textContent = '';
+  modalLogin.hidden = false;
+  document.getElementById('login-usuario').focus();
+}
+
+function voltarParaInicio() {
+  if (location.pathname.replace(/\/$/, '') === '/admin') history.replaceState(null, '', '/' + location.hash);
+}
+
 btnLogin.addEventListener('click', async () => {
-  if (admin) {
-    await api('/api/logout/', { method: 'POST' });
-    admin = false;
-    atualizarModoAdmin();
-    await carregar();
-    topoDaLista();
-    toast('Você saiu da administração.');
-  } else {
-    document.getElementById('login-erro').textContent = '';
-    modalLogin.hidden = false;
-    document.getElementById('login-usuario').focus();
-  }
+  await api('/api/logout/', { method: 'POST' });
+  admin = false;
+  atualizarModoAdmin();
+  await carregar();
+  topoDaLista();
+  toast('Você saiu da administração.');
 });
 
-document.getElementById('login-cancelar').addEventListener('click', () => { modalLogin.hidden = true; });
+document.getElementById('login-cancelar').addEventListener('click', () => { modalLogin.hidden = true; voltarParaInicio(); });
 
 document.getElementById('form-login').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -671,6 +676,7 @@ document.getElementById('form-login').addEventListener('submit', async (e) => {
   }
   document.getElementById('form-login').reset();
   modalLogin.hidden = true;
+  voltarParaInicio();
   admin = true;
   atualizarModoAdmin();
   sidebar.classList.add('aberta');
@@ -1071,5 +1077,7 @@ rolagemLateral(document.getElementById('filtros'));
   await carregar();
   topoDaLista();
   abrirPontoDoLink();
+  if (document.body.hasAttribute('data-abrir-login') && !admin) abrirLogin();
+  else voltarParaInicio();
 })();
 window.addEventListener('hashchange', abrirPontoDoLink);

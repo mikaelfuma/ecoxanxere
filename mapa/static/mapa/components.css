@@ -549,6 +549,7 @@ a.contato:hover span { color: var(--primary); text-decoration: underline; }
   cursor: pointer;
 }
 .link-admin:hover { color: var(--ink); }
+.link-admin[hidden] { display: none; }
 
 .barra-admin {
   background: var(--primary-soft);

@@ -17,10 +17,14 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import include, path
 
-from mapa.views import servir_midia
+from mapa.views import entrar_admin, servir_midia
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
+    # /admin abre o mapa já com o login da equipe (não há botão visível no site)
+    path('admin/', entrar_admin, name='entrar_admin'),
+    path('admin', entrar_admin),
+    # painel padrão do Django (uso técnico)
+    path('django-admin/', admin.site.urls),
     path('media/<path:nome>', servir_midia, name='midia'),
     path('', include('mapa.urls')),
 ]
