@@ -490,6 +490,33 @@ let pontoTemp = null;
 let marcadorTemp = null;
 let escolhendoPosicao = false;
 
+// ---------- foto: reduz no navegador antes de enviar ----------
+// Fotos de celular costumam ter 3–10 MB. Reduzir aqui deixa o envio rápido e evita o limite de 5 MB do servidor.
+const LADO_MAX_FOTO = 1280;
+const LIMITE_FOTO = 5 * 1024 * 1024;
+
+async function prepararFoto(arquivo) {
+  if (!arquivo) return null;
+  if (!arquivo.type.startsWith('image/')) throw new Error('O arquivo escolhido não é uma imagem.');
+  try {
+    const bmp = await createImageBitmap(arquivo, { imageOrientation: 'from-image' });
+    const escala = Math.min(1, LADO_MAX_FOTO / Math.max(bmp.width, bmp.height));
+    if (escala === 1 && arquivo.size <= 1024 * 1024) { bmp.close(); return arquivo; }
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bmp.width * escala);
+    canvas.height = Math.round(bmp.height * escala);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';  // fundo branco para PNG transparente
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close();
+    const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.85));
+    if (blob) return new File([blob], arquivo.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch { /* navegador não conseguiu ler (ex.: HEIC): envia o original */ }
+  if (arquivo.size > LIMITE_FOTO) throw new Error('A foto tem mais de 5 MB. Escolha uma imagem menor.');
+  return arquivo;
+}
+
 // ---------- sugerir ponto (público): botão no mapa -> marcar posição -> painel ----------
 let sugerindo = false;
 const painelSug = document.getElementById('painel-sugestao');
@@ -598,7 +625,9 @@ document.getElementById('form-ponto').addEventListener('submit', async (e) => {
   form.append('lat', pontoTemp.lat);
   form.append('lng', pontoTemp.lng);
   form.append('website', document.getElementById('sug-website').value);
-  const foto = document.getElementById('sug-imagem').files[0];
+  let foto;
+  try { foto = await prepararFoto(document.getElementById('sug-imagem').files[0]); }
+  catch (err) { alert(err.message); return; }
   if (foto) form.append('imagem', foto);
   const botao = e.submitter;
   if (botao) botao.disabled = true;
@@ -747,7 +776,10 @@ formEditor.addEventListener('submit', async (e) => {
   form.append('status', f('f-status').value);
   form.append('lat', f('f-lat').value.replace(',', '.'));
   form.append('lng', f('f-lng').value.replace(',', '.'));
-  if (f('f-imagem').files[0]) form.append('imagem', f('f-imagem').files[0]);
+  let foto;
+  try { foto = await prepararFoto(f('f-imagem').files[0]); }
+  catch (err) { f('editor-erro').textContent = err.message; return; }
+  if (foto) form.append('imagem', foto);
   if (f('f-remover-imagem').checked) form.append('remover_imagem', '1');
 
   const r = await api('/api/admin/pontos/salvar/', { method: 'POST', form });
