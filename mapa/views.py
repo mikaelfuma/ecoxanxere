@@ -87,7 +87,9 @@ def api_sugerir(request):
 
     form = SugestaoForm(request.POST, request.FILES)
     if not form.is_valid():
-        return JsonResponse({"erro": "Dados inválidos."}, status=400)
+        if "imagem" in form.errors:
+            return JsonResponse({"erro": "Foto: " + " ".join(form.errors["imagem"])}, status=400)
+        return JsonResponse({"erro": "Dados inválidos. Confira nome, tipo e posição no mapa."}, status=400)
     ponto = form.save(commit=False)
     ponto.nome = ponto.nome.strip()[:120]
     ponto.bairro = (ponto.bairro or "Xanxerê").strip()[:80]
@@ -95,7 +97,7 @@ def api_sugerir(request):
     ponto.status = "pendente"
     ponto.save()
     avisar("EcoXanxerê: nova sugestão de ponto",
-           f"{ponto.nome} ({ponto.get_tipo_display()}), {ponto.bairro}.\nAprove ou rejeite no site, em Área da administração.")
+           f"{ponto.nome} ({ponto.get_tipo_display()}), {ponto.bairro}.\nAprove ou rejeite no site, entrando por /admin.")
     return JsonResponse({"ok": True}, status=201)
 
 

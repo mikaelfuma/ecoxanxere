@@ -12,7 +12,7 @@ class PontoForm(forms.ModelForm):
     def clean_imagem(self):
         img = self.cleaned_data.get("imagem")
         if img and hasattr(img, "size") and img.size > 5 * 1024 * 1024:
-            raise forms.ValidationError("Imagem maior que 5 MB.")
+            raise forms.ValidationError("a foto tem mais de 5 MB. Escolha uma imagem menor.")
         return img
 
 
@@ -25,7 +25,7 @@ class SugestaoForm(forms.ModelForm):
     def clean_imagem(self):
         img = self.cleaned_data.get("imagem")
         if img and hasattr(img, "size") and img.size > 5 * 1024 * 1024:
-            raise forms.ValidationError("Imagem maior que 5 MB.")
+            raise forms.ValidationError("a foto tem mais de 5 MB. Escolha uma imagem menor.")
         return img
 
     def clean_lat(self):
