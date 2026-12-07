@@ -55,3 +55,18 @@ class Relato(models.Model):
 
     def __str__(self):
         return f"{self.ponto.nome}: {self.get_motivo_display()}"
+
+
+class ArquivoMidia(models.Model):
+    """Fotos enviadas guardadas no próprio banco.
+
+    O disco do Render é apagado a cada deploy/reinício, então arquivos
+    salvos em media/ somem. No banco (PostgreSQL) eles ficam.
+    """
+    nome = models.CharField(max_length=255, unique=True)
+    conteudo = models.BinaryField()
+    tipo = models.CharField(max_length=100, default="application/octet-stream")
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.nome

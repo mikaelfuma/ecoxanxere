@@ -334,3 +334,19 @@ def guia_com_icones():
 
 def como_descartar(request):
     return render(request, "mapa/como_descartar.html", {"guia": guia_com_icones()})
+
+
+def servir_midia(request, nome):
+    """Entrega as fotos guardadas no banco (ver mapa/storage.py)."""
+    from django.http import Http404, HttpResponse
+    from django.utils.http import http_date
+    import time
+    from .models import ArquivoMidia
+
+    arq = ArquivoMidia.objects.filter(nome=nome).only("conteudo", "tipo").first()
+    if not arq:
+        raise Http404
+    resp = HttpResponse(bytes(arq.conteudo), content_type=arq.tipo)
+    resp["Cache-Control"] = "public, max-age=604800"
+    resp["Expires"] = http_date(time.time() + 604800)
+    return resp
