@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Ponto, Relato
+from .models import Correcao, Ponto, Relato
 
 
 @admin.register(Ponto)
@@ -22,3 +22,9 @@ class PontoAdmin(admin.ModelAdmin):
 class RelatoAdmin(admin.ModelAdmin):
     list_display = ("ponto", "motivo", "resolvido", "criado_em")
     list_filter = ("resolvido", "motivo")
+
+
+@admin.register(Correcao)
+class CorrecaoAdmin(admin.ModelAdmin):
+    list_display = ("ponto", "status", "criado_em")
+    list_filter = ("status",)

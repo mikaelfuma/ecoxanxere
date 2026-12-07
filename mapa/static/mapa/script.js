@@ -207,7 +207,7 @@ function popupEl(p) {
       </a>
       <button type="button" class="popup-compartilhar">Compartilhar este ponto</button>
       <button type="button" class="popup-guia">Como descartar ${esc(NOMES_CURTOS[p.tipo].toLowerCase())}?</button>
-      ${admin ? '<button type="button" class="popup-editar">Editar ponto</button>' : '<button type="button" class="popup-reportar">Reportar problema</button>'}
+      ${admin ? '<button type="button" class="popup-editar">Editar ponto</button>' : '<button type="button" class="popup-corrigir">Algo desatualizado? Sugerir correção</button><button type="button" class="popup-reportar">Reportar problema</button>'}
     </div>`;
   const bt = el.querySelector('.popup-editar');
   if (bt) bt.addEventListener('click', () => abrirEditor(p));
@@ -215,6 +215,8 @@ function popupEl(p) {
   el.querySelector('.popup-compartilhar').addEventListener('click', () => compartilhar(p));
   const br = el.querySelector('.popup-reportar');
   if (br) br.addEventListener('click', () => abrirRelato(p));
+  const bc = el.querySelector('.popup-corrigir');
+  if (bc) bc.addEventListener('click', () => abrirCorrecao(p));
   return el;
 }
 
@@ -343,6 +345,7 @@ async function carregar() {
   ordenar();
   aplicarFiltros();
   carregarRelatos();
+  carregarCorrecoes();
 }
 
 function topoDaLista() { sidebar.scrollTop = 0; }
@@ -871,6 +874,103 @@ f('form-relato').addEventListener('submit', async (e) => {
   toast('Obrigado! A administração vai verificar.');
 });
 
+// ---------- sugerir correção de um ponto (público) ----------
+const CAMPOS_CORRECAO = ['nome', 'bairro', 'endereco', 'horario', 'telefone', 'email', 'aceita'];
+let pontoCorrecao = null;
+
+function abrirCorrecao(p) {
+  pontoCorrecao = p;
+  map.closePopup();
+  f('form-correcao').reset();
+  f('correcao-erro').textContent = '';
+  f('correcao-ponto').textContent = p.nome;
+  CAMPOS_CORRECAO.forEach(c => {
+    const campo = f(`c-${c}`);
+    campo.value = p[c] || '';
+    campo.dataset.original = p[c] || '';
+    campo.classList.remove('alterado');
+  });
+  f('modal-correcao').hidden = false;
+}
+
+CAMPOS_CORRECAO.forEach(c => f(`c-${c}`).addEventListener('input', (e) => {
+  e.target.classList.toggle('alterado', e.target.value.trim() !== e.target.dataset.original);
+}));
+f('correcao-cancelar').addEventListener('click', () => { f('modal-correcao').hidden = true; });
+f('form-correcao').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const dados = {};
+  CAMPOS_CORRECAO.forEach(c => {
+    const v = f(`c-${c}`).value.trim();
+    if (v !== (pontoCorrecao[c] || '')) dados[c] = v;
+  });
+  const observacao = f('c-observacao').value.trim();
+  if (!Object.keys(dados).length && !observacao) {
+    f('correcao-erro').textContent = 'Mude algum campo ou conte o que está errado.';
+    return;
+  }
+  const botao = e.submitter; if (botao) botao.disabled = true;
+  const r = await api('/api/corrigir/', {
+    method: 'POST',
+    json: { ponto: pontoCorrecao.id, dados, observacao, website: f('correcao-website').value }
+  });
+  if (botao) botao.disabled = false;
+  if (!r.ok) { f('correcao-erro').textContent = (r.data && r.data.erro) || 'Não foi possível enviar.'; return; }
+  f('modal-correcao').hidden = true;
+  toast('Obrigado! A correção vai para aprovação.');
+});
+
+// ---------- correções sugeridas (admin) ----------
+let correcoes = [];
+
+async function carregarCorrecoes() {
+  if (!admin) return;
+  const r = await api('/api/admin/correcoes/');
+  correcoes = r.ok ? r.data : [];
+  f('contagem-correcoes').textContent = correcoes.length;
+}
+
+function renderCorrecoes() {
+  const box = f('lista-correcoes');
+  box.innerHTML = '';
+  if (!correcoes.length) { box.innerHTML = '<p class="estado-vazio">Nenhuma correção esperando aprovação.</p>'; return; }
+  correcoes.forEach(c => {
+    const item = document.createElement('div');
+    item.className = 'relato';
+    const linhas = c.mudancas.map(m => `<tr><th>${esc(m.rotulo)}</th>
+      <td class="antes">${esc(m.antes) || '<i>vazio</i>'}</td><td class="seta">→</td>
+      <td class="depois">${esc(m.depois) || '<i>vazio</i>'}</td></tr>`).join('');
+    item.innerHTML = `<div><b>${esc(c.ponto_nome)}</b><span class="local">Enviada em ${esc(c.criado_em)}</span>
+      ${linhas ? `<table class="tabela-mudancas">${linhas}</table>` : ''}
+      ${c.observacao ? `<p>“${esc(c.observacao)}”</p>` : ''}</div>`;
+    const acoes = document.createElement('div');
+    acoes.className = 'relato-acoes';
+    const botao = (classe, texto, fn) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = classe; b.textContent = texto;
+      b.addEventListener('click', fn); acoes.appendChild(b);
+    };
+    botao('btn-sec', 'Ver ponto', () => {
+      const reg = registros.find(x => x.ponto.id === c.ponto_id);
+      f('modal-correcoes').hidden = true;
+      if (reg) { map.setView([reg.ponto.lat, reg.ponto.lng], 17); reg.marker.openPopup(); }
+    });
+    const decidir = async (acao) => {
+      const r = await api(`/api/admin/correcoes/${c.id}/${acao}/`, { method: 'POST' });
+      if (!r.ok) { toast('Não foi possível salvar.'); return; }
+      toast(acao === 'aprovar' ? 'Correção aprovada e aplicada no ponto.' : 'Correção rejeitada.');
+      if (acao === 'aprovar') await carregar();
+      await carregarCorrecoes(); renderCorrecoes();
+    };
+    botao('btn-sec', 'Rejeitar', () => decidir('rejeitar'));
+    botao('btn-primario', 'Aprovar', () => decidir('aprovar'));
+    item.appendChild(acoes);
+    box.appendChild(item);
+  });
+}
+
+f('btn-correcoes').addEventListener('click', async () => { await carregarCorrecoes(); renderCorrecoes(); f('modal-correcoes').hidden = false; });
+f('correcoes-fechar').addEventListener('click', () => { f('modal-correcoes').hidden = true; });
+
 // ---------- relatos (admin) ----------
 let relatos = [];
 
@@ -920,6 +1020,8 @@ document.addEventListener('keydown', (e) => {
   modalPonto.hidden = true;
   f('modal-relato').hidden = true;
   f('modal-relatos').hidden = true;
+  f('modal-correcao').hidden = true;
+  f('modal-correcoes').hidden = true;
   fecharGuia();
   if (sugerindo) encerrarSugestao();
   if (escolhendoPosicao) { escolhendoPosicao = false; document.body.classList.remove('escolhendo'); modalPonto.hidden = false; }

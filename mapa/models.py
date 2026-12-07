@@ -57,6 +57,26 @@ class Relato(models.Model):
         return f"{self.ponto.nome}: {self.get_motivo_display()}"
 
 
+class Correcao(models.Model):
+    """Atualização de um ponto sugerida pelo público; só vale depois que um admin aprova."""
+    CAMPOS = ["nome", "bairro", "endereco", "horario", "telefone", "email", "aceita"]
+    STATUS = [("pendente", "Pendente"), ("aprovada", "Aprovada"), ("rejeitada", "Rejeitada")]
+
+    ponto = models.ForeignKey(Ponto, on_delete=models.CASCADE, related_name="correcoes")
+    dados = models.JSONField("valores sugeridos", default=dict)
+    observacao = models.CharField("observação", max_length=300, blank=True)
+    status = models.CharField(max_length=10, choices=STATUS, default="pendente")
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-criado_em"]
+        verbose_name = "correção"
+        verbose_name_plural = "correções"
+
+    def __str__(self):
+        return f"Correção em {self.ponto.nome} ({self.get_status_display()})"
+
+
 class ArquivoMidia(models.Model):
     """Fotos enviadas guardadas no próprio banco.
 

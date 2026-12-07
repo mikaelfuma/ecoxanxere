@@ -5,15 +5,18 @@ from functools import wraps
 from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
+from django.core.validators import validate_email
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
 from django.utils.safestring import mark_safe
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
 from .forms import PontoForm, SugestaoForm
-from .models import Ponto, Relato
+from .models import Correcao, Ponto, Relato
 
 TIPOS_VALIDOS = {t for t, _ in Ponto.TIPOS}
 STATUS_VALIDOS = {s for s, _ in Ponto.STATUS}
@@ -106,6 +109,49 @@ def api_reportar(request):
     r = Relato.objects.create(ponto=ponto, motivo=motivo, detalhe=detalhe)
     avisar("EcoXanxerê: problema reportado em um ponto",
            f"{ponto.nome}: {r.get_motivo_display()}\n{detalhe}")
+    return JsonResponse({"ok": True}, status=201)
+
+
+@require_POST
+def api_corrigir(request):
+    """Público sugere uma atualização de um ponto existente (fica pendente)."""
+    try:
+        d = json.loads(request.body)
+    except (ValueError, TypeError):
+        return JsonResponse({"erro": "Dados inválidos."}, status=400)
+    if d.get("website"):
+        return JsonResponse({"ok": True}, status=201)
+    if limite_excedido(request, "correcao", 10, 60 * 60):
+        return JsonResponse({"erro": "Muitas sugestões em pouco tempo. Tente mais tarde."}, status=429)
+
+    ponto = Ponto.objects.filter(pk=d.get("ponto"), status="aprovado").first()
+    if not ponto:
+        return JsonResponse({"erro": "Ponto não encontrado."}, status=400)
+
+    novos = d.get("dados") if isinstance(d.get("dados"), dict) else {}
+    dados = {}
+    for campo in Correcao.CAMPOS:
+        if campo not in novos:
+            continue
+        limite = Ponto._meta.get_field(campo).max_length
+        valor = str(novos[campo] or "").strip()[:limite]
+        if valor != (getattr(ponto, campo) or ""):
+            dados[campo] = valor
+    if dados.get("nome") == "":
+        return JsonResponse({"erro": "O nome não pode ficar vazio."}, status=400)
+    if dados.get("email"):
+        try:
+            validate_email(dados["email"])
+        except ValidationError:
+            return JsonResponse({"erro": "E-mail inválido."}, status=400)
+    observacao = str(d.get("observacao") or "").strip()[:300]
+    if not dados and not observacao:
+        return JsonResponse({"erro": "Altere algum campo ou escreva o que está errado."}, status=400)
+
+    Correcao.objects.create(ponto=ponto, dados=dados, observacao=observacao)
+    mudancas = "\n".join(f"- {Ponto._meta.get_field(c).verbose_name}: {getattr(ponto, c) or '(vazio)'} -> {v or '(vazio)'}"
+                          for c, v in dados.items())
+    avisar("EcoXanxerê: correção sugerida em um ponto", f"{ponto.nome}\n{mudancas}\n{observacao}")
     return JsonResponse({"ok": True}, status=201)
 
 
@@ -259,7 +305,7 @@ def _relato(r):
     return {
         "id": r.id, "ponto_id": r.ponto_id, "ponto_nome": r.ponto.nome,
         "motivo": r.motivo, "motivo_nome": r.get_motivo_display(),
-        "detalhe": r.detalhe, "criado_em": r.criado_em.strftime("%d/%m/%Y %H:%M"),
+        "detalhe": r.detalhe, "criado_em": timezone.localtime(r.criado_em).strftime("%d/%m/%Y %H:%M"),
     }
 
 
@@ -277,6 +323,46 @@ def api_admin_relato_resolver(request, pk):
     r.resolvido = True
     r.save(update_fields=["resolvido"])
     return JsonResponse({"ok": True})
+
+
+def _correcao(c):
+    p = c.ponto
+    return {
+        "id": c.id, "ponto_id": p.id, "ponto_nome": p.nome,
+        "criado_em": timezone.localtime(c.criado_em).strftime("%d/%m/%Y %H:%M"),
+        "observacao": c.observacao,
+        "mudancas": [
+            {"campo": campo, "rotulo": str(Ponto._meta.get_field(campo).verbose_name).capitalize(),
+             "antes": getattr(p, campo) or "", "depois": valor}
+            for campo, valor in c.dados.items()
+        ],
+    }
+
+
+@require_GET
+@staff_required
+def api_admin_correcoes(request):
+    qs = Correcao.objects.filter(status="pendente").select_related("ponto")
+    return JsonResponse([_correcao(c) for c in qs], safe=False)
+
+
+@require_POST
+@staff_required
+def api_admin_correcao_decidir(request, pk, acao):
+    if acao not in ("aprovar", "rejeitar"):
+        return JsonResponse({"erro": "Ação inválida."}, status=400)
+    c = get_object_or_404(Correcao, pk=pk, status="pendente")
+    if acao == "aprovar":
+        p = c.ponto
+        for campo, valor in c.dados.items():
+            if campo in Correcao.CAMPOS:
+                setattr(p, campo, valor)
+        p.save()
+        c.status = "aprovada"
+    else:
+        c.status = "rejeitada"
+    c.save(update_fields=["status"])
+    return JsonResponse({"ok": True, "ponto": serializar(c.ponto, admin=True)})
 
 
 # ---------- página informativa ----------
