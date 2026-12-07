@@ -448,3 +448,80 @@ def servir_midia(request, nome):
     resp["Cache-Control"] = "public, max-age=604800"
     resp["Expires"] = http_date(time.time() + 604800)
     return resp
+
+
+@require_GET
+@staff_required
+def api_admin_backup(request):
+    """Baixa tudo (pontos, relatos, correções e fotos) num JSON.
+    Para restaurar: python manage.py loaddata ecoxanxere-backup-AAAA-MM-DD.json
+    """
+    from django.core import serializers
+    from django.http import HttpResponse
+    from .models import ArquivoMidia
+
+    objetos = [*Ponto.objects.all(), *Relato.objects.all(), *Correcao.objects.all(), *ArquivoMidia.objects.all()]
+    dados = serializers.serialize("json", objetos, indent=1)
+    nome = f"ecoxanxere-backup-{timezone.localdate():%Y-%m-%d}.json"
+    resp = HttpResponse(dados, content_type="application/json; charset=utf-8")
+    resp["Content-Disposition"] = f'attachment; filename="{nome}"'
+    return resp
+
+
+# ---------- app instalável (PWA) ----------
+def manifest(request):
+    from django.templatetags.static import static
+    return JsonResponse({
+        "name": "EcoXanxerê – Pontos de descarte especial",
+        "short_name": "EcoXanxerê",
+        "description": "Onde descartar pilhas, medicamentos, óleo, eletrônicos e lâmpadas em Xanxerê.",
+        "lang": "pt-BR",
+        "start_url": "/",
+        "scope": "/",
+        "display": "standalone",
+        "theme_color": "#006CE4",
+        "background_color": "#FFFFFF",
+        "icons": [
+            {"src": static("mapa/icones/android-chrome-192x192.png"), "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+            {"src": static("mapa/icones/android-chrome-512x512.png"), "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
+        ],
+    }, content_type="application/manifest+json", json_dumps_params={"ensure_ascii": False})
+
+
+SERVICE_WORKER = """
+// EcoXanxerê: guarda os arquivos do site para abrir mais rápido e mostrar algo sem internet.
+const CACHE = 'eco-v1';
+self.addEventListener('install', (e) => { self.skipWaiting(); });
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  const estatico = url.origin === location.origin && url.pathname.startsWith('/static/');
+  const pagina = req.mode === 'navigate';
+  const pontos = url.origin === location.origin && url.pathname === '/api/pontos/';
+  if (!(estatico || pagina || pontos)) return;
+  // internet primeiro; sem internet, usa a última cópia guardada
+  const daRede = fetch(req).then(resp => {
+    if (resp.ok) { const copia = resp.clone(); caches.open(CACHE).then(c => c.put(req, copia)); }
+    return resp;
+  });
+  const guardada = () => caches.match(req).then(r => r || (pagina ? caches.match('/') : undefined));
+  if (pagina) {
+    // servidor gratuito "dormindo": depois de 3 s mostra a página guardada (com a tela de carregamento)
+    const espera = new Promise(ok => setTimeout(ok, 3000)).then(guardada);
+    e.respondWith(Promise.race([daRede.catch(guardada), espera.then(r => r || daRede)]));
+  } else {
+    e.respondWith(daRede.catch(guardada));
+  }
+});
+"""
+
+
+def service_worker(request):
+    from django.http import HttpResponse
+    resp = HttpResponse(SERVICE_WORKER, content_type="application/javascript")
+    resp["Cache-Control"] = "no-cache"
+    return resp

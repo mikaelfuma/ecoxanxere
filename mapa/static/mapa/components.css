@@ -1056,3 +1056,44 @@ body.escolhendo .acoes-mapa { display: none; }
 .tabela-mudancas .antes { color: #B3261E; text-decoration: line-through; }
 .tabela-mudancas .depois { color: #008009; font-weight: 600; }
 .tabela-mudancas .seta { color: var(--ink-soft); }
+
+/* ---------- Tela de carregamento ---------- */
+.carregando {
+  position: fixed; inset: 0; z-index: 3000;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem;
+  background: #F3F7EE; text-align: center; padding: 1.5rem;
+  transition: opacity 0.35s;
+}
+.carregando.saindo { opacity: 0; pointer-events: none; }
+.carregando img { border-radius: 50%; animation: respirar 1.6s ease-in-out infinite; }
+@keyframes respirar { 50% { transform: scale(1.06); } }
+.carregando-titulo { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; color: #2F5A1C; }
+.carregando-dica { font-size: 0.82rem; color: var(--ink-soft); max-width: 280px; opacity: 0; transition: opacity 0.4s; }
+.carregando.demorando .carregando-dica { opacity: 1; }
+.carregando-barra { width: 160px; height: 4px; border-radius: 4px; background: #DCE8D2; overflow: hidden; }
+.carregando-barra span { display: block; width: 40%; height: 100%; background: #4E7D2E; border-radius: 4px; animation: deslizar 1.1s ease-in-out infinite; }
+@keyframes deslizar { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+
+/* ---------- Quando nenhum ponto aparece ---------- */
+.estado-vazio[hidden], .vazio-mapa[hidden] { display: none; }
+.estado-vazio, .vazio-mapa { display: flex; flex-direction: column; align-items: center; gap: 0.45rem; text-align: center; }
+.estado-vazio b, .vazio-mapa b { color: var(--ink); font-size: 0.86rem; }
+.estado-vazio span, .vazio-mapa span { font-size: 0.78rem; color: var(--ink-soft); }
+.estado-vazio button, .vazio-mapa button { margin-top: 0.3rem; padding: 0.55rem 1rem; font-size: 0.8rem; }
+.vazio-mapa {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 600;
+  width: min(320px, calc(100% - 32px)); padding: 1.1rem 1rem;
+  background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--shadow-lg);
+}
+
+/* ---------- Backup e instalar ---------- */
+.btn-backup { display: block; text-align: center; text-decoration: none; }
+.btn-instalar {
+  display: flex; align-items: center; justify-content: center; gap: 0.45rem; width: 100%;
+  margin-top: 0.6rem; padding: 0.65rem; border-radius: var(--radius-sm);
+  border: 1px solid #4E7D2E; background: #F3F7EE; color: #2F5A1C;
+  font-family: var(--font-body); font-size: 0.8rem; font-weight: 700; cursor: pointer;
+}
+.btn-instalar[hidden] { display: none; }
+.btn-instalar:hover { background: #E6F0DC; }
+.passos-instalar { padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.86rem; margin: 0.6rem 0 0.4rem; }
