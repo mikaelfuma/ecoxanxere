@@ -1038,3 +1038,20 @@ body.escolhendo .acoes-mapa { display: none; }
 .rolagem.tem-esq .seta-esq, .rolagem.tem-dir .seta-dir { display: flex; }
 @keyframes cutucar { 0%, 100% { transform: translateY(-50%); } 50% { transform: translate(4px, -50%); } }
 
+
+/* ---------- Sugerir correção ---------- */
+.popup-corrigir {
+  margin-top: 0.4rem; width: 100%; padding: 0.45rem; border-radius: 8px;
+  border: 1.5px solid #008009; background: #fff; color: #008009;
+  font-family: var(--font-body); font-size: 0.7rem; font-weight: 700; cursor: pointer;
+}
+.popup-corrigir:hover { background: #E7F5E8; }
+#form-correcao input.alterado { border-color: #008009; background: #F1FAF1; box-shadow: 0 0 0 1px #008009; }
+.dica-correcao { font-size: 0.72rem; color: var(--ink-soft); margin-top: 0.4rem; }
+.tabela-mudancas { width: 100%; border-collapse: collapse; margin-top: 0.5rem; font-size: 0.76rem; }
+.tabela-mudancas th { text-align: left; font-weight: 600; color: var(--ink-soft); padding: 0.3rem 0.4rem 0.3rem 0; white-space: nowrap; vertical-align: top; }
+.tabela-mudancas td { padding: 0.3rem 0.2rem; vertical-align: top; word-break: break-word; }
+.tabela-mudancas tr + tr { border-top: 1px solid var(--line); }
+.tabela-mudancas .antes { color: #B3261E; text-decoration: line-through; }
+.tabela-mudancas .depois { color: #008009; font-weight: 600; }
+.tabela-mudancas .seta { color: var(--ink-soft); }

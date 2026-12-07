@@ -24,9 +24,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
-<link rel="stylesheet" href="{% static 'mapa/variables.css' %}?v=8">
-<link rel="stylesheet" href="{% static 'mapa/layout.css' %}?v=8">
-<link rel="stylesheet" href="{% static 'mapa/components.css' %}?v=8">
+<link rel="stylesheet" href="{% static 'mapa/variables.css' %}?v=9">
+<link rel="stylesheet" href="{% static 'mapa/layout.css' %}?v=9">
+<link rel="stylesheet" href="{% static 'mapa/components.css' %}?v=9">
 </head>
 <body>
 
@@ -163,6 +163,7 @@
         </div>
         <button id="btn-novo-ponto" type="button" class="btn-primario">+ Novo ponto</button>
         <button id="btn-relatos" type="button" class="btn-sec">Problemas reportados (<b id="contagem-relatos">0</b>)</button>
+        <button id="btn-correcoes" type="button" class="btn-sec">Correções sugeridas (<b id="contagem-correcoes">0</b>)</button>
         <label class="rotulo-filtro">Mostrar
           <select id="filtro-status">
             <option value="todos">Todos os status</option>
@@ -236,6 +237,38 @@
     </form>
   </div>
 
+  <div id="modal-correcao" class="modal" hidden>
+    <form id="form-correcao" class="modal-card">
+      <h2>Sugerir correção</h2>
+      <p class="sub">Viu algo desatualizado em <b id="correcao-ponto"></b>? Corrija o que estiver errado. A mudança só aparece no mapa depois que a administração aprovar.</p>
+      <div class="grade-2">
+        <label class="span-2">Nome do local<input type="text" id="c-nome" maxlength="120" required></label>
+        <label>Bairro<input type="text" id="c-bairro" maxlength="80"></label>
+        <label>Endereço<input type="text" id="c-endereco" maxlength="200"></label>
+        <label class="span-2">Horário de funcionamento<input type="text" id="c-horario" maxlength="120" placeholder="Ex.: Seg a Sex, 8h às 18h"></label>
+        <label>Telefone<input type="tel" id="c-telefone" maxlength="40"></label>
+        <label>E-mail<input type="email" id="c-email" maxlength="254"></label>
+        <label class="span-2">O que aceita<input type="text" id="c-aceita" maxlength="255"></label>
+        <label class="span-2">Como você sabe? (opcional)<input type="text" id="c-observacao" maxlength="300" placeholder="Ex.: passei lá ontem e o horário mudou"></label>
+      </div>
+      <p class="dica-correcao">Os campos que você mudar ficam destacados.</p>
+      <input type="text" id="correcao-website" class="armadilha" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p id="correcao-erro" class="erro" role="alert"></p>
+      <div class="modal-acoes">
+        <button type="button" id="correcao-cancelar" class="btn-sec">Cancelar</button>
+        <button type="submit" class="btn-primario">Enviar para aprovação</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="modal-correcoes" class="modal" hidden>
+    <div class="modal-card">
+      <h2>Correções sugeridas</h2>
+      <div id="lista-correcoes" class="lista-relatos"></div>
+      <div class="modal-acoes"><span class="espaco"></span><button type="button" id="correcoes-fechar" class="btn-sec">Fechar</button></div>
+    </div>
+  </div>
+
   <div id="modal-relatos" class="modal" hidden>
     <div class="modal-card">
       <h2>Problemas reportados</h2>
@@ -302,6 +335,6 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-  <script src="{% static 'mapa/script.js' %}?v=8"></script>
+  <script src="{% static 'mapa/script.js' %}?v=9"></script>
 </body>
 </html>
