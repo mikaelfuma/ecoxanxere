@@ -163,6 +163,12 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+# Fotos enviadas ficam no banco (o disco do Render não é permanente)
+STORAGES = {
+    'default': {'BACKEND': 'mapa.storage.BancoStorage'},
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+}
+
 # ---------- Segurança em produção (DEBUG=0) ----------
 if not DEBUG:
     SESSION_COOKIE_SECURE = True
