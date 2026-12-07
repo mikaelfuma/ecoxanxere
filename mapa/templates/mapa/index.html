@@ -35,14 +35,14 @@
 <meta property="og:image:alt" content="Logo do EcoXanxerê e as cinco categorias de resíduos">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light">
-<meta name="theme-color" content="#006CE4">
+<meta name="theme-color" content="#3F7A2A">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
-<link rel="stylesheet" href="{% static 'mapa/variables.css' %}?v=13">
-<link rel="stylesheet" href="{% static 'mapa/layout.css' %}?v=13">
-<link rel="stylesheet" href="{% static 'mapa/components.css' %}?v=13">
+<link rel="stylesheet" href="{% static 'mapa/variables.css' %}?v=14">
+<link rel="stylesheet" href="{% static 'mapa/layout.css' %}?v=14">
+<link rel="stylesheet" href="{% static 'mapa/components.css' %}?v=14">
 </head>
 <body{% if abrir_login %} data-abrir-login{% endif %}>
 
@@ -53,10 +53,24 @@
     <span class="carregando-barra"><span></span></span>
   </div>
 
+  <section id="inicio" class="inicio" aria-label="Escolha o que você quer descartar" hidden>
+    <div class="inicio-conteudo">
+      <img class="inicio-logo" src="{% static 'mapa/icones/android-chrome-192x192.png' %}" alt="Logo do EcoXanxerê" width="88" height="88">
+      <h2>O que você quer descartar?</h2>
+      <p class="inicio-sub">Escolha o material e mostramos onde levar em Xanxerê.</p>
+      <div id="inicio-opcoes" class="inicio-opcoes"></div>
+      <button type="button" id="inicio-mapa" class="inicio-mapa">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg>
+        Ver o mapa completo
+      </button>
+      <button type="button" class="inicio-guia" data-abrir-guia>Não sabe como descartar? Veja as orientações</button>
+    </div>
+  </section>
+
   <header class="topbar">
     <div class="topbar-side"><button type="button" class="link-topo" data-abrir-guia>Como descartar</button></div>
     <div class="brand">
-      <span class="brand-mark">☣</span>
+      <img class="brand-mark" src="{% static 'mapa/icones/android-chrome-192x192.png' %}" alt="" width="38" height="38">
       <div>
         <h1>EcoXanxerê</h1>
         <p>Pontos de descarte especial · Xanxerê, SC</p>
@@ -72,19 +86,19 @@
       <span class="chip-dot" style="background:#3a3a3a"></span>Todos <span class="chip-contagem">15</span>
     </button>
     <button class="chip" data-tipo="pilhas">
-      <span class="chip-dot" style="background:#D64550"></span>Pilhas e Baterias <span class="chip-contagem">0</span>
+      <span class="chip-dot" style="background:var(--pilhas)"></span>Pilhas e Baterias <span class="chip-contagem">0</span>
     </button>
     <button class="chip" data-tipo="medicamentos">
-      <span class="chip-dot" style="background:#3BA99C"></span>Medicamentos <span class="chip-contagem">0</span>
+      <span class="chip-dot" style="background:var(--medicamentos)"></span>Medicamentos <span class="chip-contagem">0</span>
     </button>
     <button class="chip" data-tipo="oleo">
-      <span class="chip-dot" style="background:#E2A33D"></span>Óleo de Cozinha <span class="chip-contagem">0</span>
+      <span class="chip-dot" style="background:var(--oleo)"></span>Óleo de Cozinha <span class="chip-contagem">0</span>
     </button>
     <button class="chip" data-tipo="eletronicos">
-      <span class="chip-dot" style="background:#6B5FD1"></span>Resíduos Eletrônicos <span class="chip-contagem">0</span>
+      <span class="chip-dot" style="background:var(--eletronicos)"></span>Resíduos Eletrônicos <span class="chip-contagem">0</span>
     </button>
     <button class="chip" data-tipo="lampadas">
-      <span class="chip-dot" style="background:#3E7CB1"></span>Lâmpadas <span class="chip-contagem">0</span>
+      <span class="chip-dot" style="background:var(--lampadas)"></span>Lâmpadas <span class="chip-contagem">0</span>
     </button>
   </nav>
 
@@ -101,6 +115,11 @@
       </button>
 
       <div id="vazio-mapa" class="vazio-mapa" hidden></div>
+
+      <button type="button" id="btn-materiais" class="btn-materiais">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        Escolher material
+      </button>
 
       <div class="acoes-mapa">
         <button type="button" id="btn-sugerir" class="btn-sugerir" data-sugerir>
@@ -378,6 +397,6 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-  <script src="{% static 'mapa/script.js' %}?v=13"></script>
+  <script src="{% static 'mapa/script.js' %}?v=14"></script>
 </body>
 </html>

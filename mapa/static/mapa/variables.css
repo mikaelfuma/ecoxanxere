@@ -1,23 +1,23 @@
 :root {
   color-scheme: light;
-  /* Paleta — tema claro, inspirado em sites de viagem (branco + azul) */
-  --bg: #F5F5F5;
+  /* Paleta — tema claro, verde da identidade do EcoXanxerê */
+  --bg: #F4F6F1;
   --surface: #FFFFFF;
   --surface-glass: rgba(255, 255, 255, 0.85);
   --surface-glass-strong: rgba(255, 255, 255, 0.95);
-  --ink: #1A1A1A;
-  --ink-soft: #595959;
-  --line: #E7E7E7;
+  --ink: #1E2419;
+  --ink-soft: #5A6152;
+  --line: #E2E6DC;
 
-  --primary: #006CE4;
+  --primary: #3F7A2A;
   --primary-ink: #FFFFFF;
 
-  /* Cores por tipo de resíduo (escurecidas para contraste no fundo claro) */
-  --pilhas: #D93B4F;
-  --medicamentos: #0F9488;
-  --oleo: #B26A00;
-  --eletronicos: #6D4ED8;
-  --lampadas: #1F6FC5;
+  /* Cores por tipo de resíduo: mesma intensidade, tons terrosos que combinam com o verde */
+  --pilhas: #C4533E;
+  --medicamentos: #2A8C80;
+  --oleo: #B07A1E;
+  --eletronicos: #6A5A9E;
+  --lampadas: #3A739E;
 
   /* Tipografia */
   --font-display: 'Space Grotesk', sans-serif;
@@ -37,6 +37,8 @@
   /* Dimensões e variações usadas por layout.css / components.css */
   --header-h: 64px;
   --filtros-h: 54px;
-  --primary-dark: #0057B8;
-  --primary-soft: rgba(0, 108, 228, 0.1);
+  --primary-dark: #2F5E1F;
+  --primary-soft: rgba(63, 122, 42, 0.1);
+  --sucesso: #2E7D32;
+  --sucesso-soft: #EAF4E6;
 }

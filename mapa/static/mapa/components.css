@@ -15,15 +15,10 @@
 }
 
 .brand-mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: var(--primary);
-  color: var(--primary-ink);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.05rem;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  flex: none;
   box-shadow: var(--shadow-sm);
 }
 
@@ -609,7 +604,7 @@ a.contato:hover span { color: var(--primary); text-decoration: underline; }
   font-size: 0.85rem; font-weight: 700; cursor: pointer;
   background: var(--bg); color: var(--ink-soft);
 }
-.acao.aprovar { background: rgba(0,128,9,0.12); color: #008009; }
+.acao.aprovar { background: var(--sucesso-soft); color: var(--sucesso); }
 .acao.aprovar:hover { background: rgba(0,128,9,0.22); }
 .acao.rejeitar { background: rgba(255,93,115,0.16); color: var(--pilhas); }
 .acao.rejeitar:hover { background: rgba(255,93,115,0.28); }
@@ -710,7 +705,7 @@ body.escolhendo #map .leaflet-interactive { cursor: crosshair; }
 @media (max-width: 480px) {
   .topbar { padding: 0 0.7rem; }
   .brand { gap: 0.45rem; }
-  .brand-mark { width: 28px; height: 28px; font-size: 0.9rem; border-radius: 8px; }
+  .brand-mark { width: 32px; height: 32px; }
   .brand h1 { font-size: 1.02rem; }
   .btn-lista { padding: 0.36rem 0.7rem; font-size: 0.74rem; }
 }
@@ -801,10 +796,10 @@ body.escolhendo #map .leaflet-interactive { cursor: crosshair; }
 #lista-pontos li.card-ponto .info b { color: var(--primary); }
 .selo-verificado {
   display: inline-flex; align-items: center; gap: 0.25rem;
-  font-size: 0.68rem; font-weight: 700; color: #fff; background: #008009;
+  font-size: 0.68rem; font-weight: 700; color: #fff; background: var(--sucesso);
   padding: 0.15rem 0.45rem; border-radius: 5px; margin-bottom: 0.35rem;
 }
-.aceita-card { font-size: 0.7rem; color: #008009; font-weight: 600; margin-bottom: 0.35rem; }
+.aceita-card { font-size: 0.7rem; color: var(--sucesso); font-weight: 600; margin-bottom: 0.35rem; }
 #lista-pontos li.card-ponto.destacado { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary), var(--shadow-md); }
 
 /* Marcador em "pílula" (como os de preço do Booking) */
@@ -822,7 +817,7 @@ body.escolhendo #map .leaflet-interactive { cursor: crosshair; }
   content: ''; position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%);
   border: 5px solid transparent; border-top-color: #fff; border-bottom: 0;
 }
-.pino.ativo { transform: translateX(-50%) scale(1.15); background: #1A1A1A; }
+.pino.ativo { transform: translateX(-50%) scale(1.15); background: #1E2419; }
 .pino.inativo { opacity: 0.55; }
 
 /* Botão de recolher a lista (seta na borda do mapa) */
@@ -855,8 +850,8 @@ body.lista-recolhida .btn-recolher svg { transform: rotate(180deg); }
 .btn-sugerir[hidden] { display: none; }
 .btn-guia:hover { background: var(--primary-dark); }
 @keyframes pulsar {
-  0% { box-shadow: 0 0 0 0 rgba(0,108,228,0.55), var(--shadow-lg); }
-  100% { box-shadow: 0 0 0 14px rgba(0,108,228,0), var(--shadow-lg); }
+  0% { box-shadow: 0 0 0 0 rgba(63,122,42,0.55), var(--shadow-lg); }
+  100% { box-shadow: 0 0 0 14px rgba(63,122,42,0), var(--shadow-lg); }
 }
 
 /* Painel "Como descartar" por cima do mapa, sem sair da página */
@@ -945,7 +940,7 @@ body.lista-recolhida .btn-recolher svg { transform: rotate(180deg); }
   border: none; background: var(--primary-soft); color: var(--primary);
   font-family: var(--font-body); font-size: 0.7rem; font-weight: 700; cursor: pointer;
 }
-.popup-compartilhar:hover { background: rgba(0,108,228,0.18); }
+.popup-compartilhar:hover { background: rgba(63,122,42,0.18); }
 
 /* ---------- Sugerir ponto: aviso, marcador e painel sobre o mapa ---------- */
 .btn-sugerir-lista {
@@ -1043,18 +1038,18 @@ body.escolhendo .acoes-mapa { display: none; }
 /* ---------- Sugerir correção ---------- */
 .popup-corrigir {
   margin-top: 0.4rem; width: 100%; padding: 0.45rem; border-radius: 8px;
-  border: 1.5px solid #008009; background: #fff; color: #008009;
+  border: 1.5px solid var(--sucesso); background: #fff; color: var(--sucesso);
   font-family: var(--font-body); font-size: 0.7rem; font-weight: 700; cursor: pointer;
 }
-.popup-corrigir:hover { background: #E7F5E8; }
-#form-correcao input.alterado { border-color: #008009; background: #F1FAF1; box-shadow: 0 0 0 1px #008009; }
+.popup-corrigir:hover { background: var(--sucesso-soft); }
+#form-correcao input.alterado { border-color: var(--sucesso); background: var(--sucesso-soft); box-shadow: 0 0 0 1px var(--sucesso); }
 .dica-correcao { font-size: 0.72rem; color: var(--ink-soft); margin-top: 0.4rem; }
 .tabela-mudancas { width: 100%; border-collapse: collapse; margin-top: 0.5rem; font-size: 0.76rem; }
 .tabela-mudancas th { text-align: left; font-weight: 600; color: var(--ink-soft); padding: 0.3rem 0.4rem 0.3rem 0; white-space: nowrap; vertical-align: top; }
 .tabela-mudancas td { padding: 0.3rem 0.2rem; vertical-align: top; word-break: break-word; }
 .tabela-mudancas tr + tr { border-top: 1px solid var(--line); }
 .tabela-mudancas .antes { color: #B3261E; text-decoration: line-through; }
-.tabela-mudancas .depois { color: #008009; font-weight: 600; }
+.tabela-mudancas .depois { color: var(--sucesso); font-weight: 600; }
 .tabela-mudancas .seta { color: var(--ink-soft); }
 
 /* ---------- Tela de carregamento ---------- */
@@ -1100,3 +1095,68 @@ body.escolhendo .acoes-mapa { display: none; }
 
 /* enquanto escolhe a posição de um ponto novo, o aviso de "sem pontos" sai da frente do mapa */
 body.escolhendo .vazio-mapa { display: none; }
+
+/* ---------- Tela inicial: "O que você quer descartar?" ---------- */
+.inicio[hidden] { display: none; }
+.inicio {
+  position: fixed; inset: 0; z-index: 2500; overflow-y: auto;
+  display: flex; align-items: center; justify-content: center; padding: 1.5rem 1rem;
+  background: radial-gradient(circle at 50% 0%, #E6EFDD 0%, var(--bg) 60%);
+  animation: aparecer 0.25s ease-out;
+}
+.inicio.saindo { opacity: 0; transition: opacity 0.25s; }
+@keyframes aparecer { from { opacity: 0; } }
+.inicio-conteudo { width: min(720px, 100%); display: flex; flex-direction: column; align-items: center; text-align: center; }
+.inicio-logo { border-radius: 50%; box-shadow: var(--shadow-md); margin-bottom: 0.9rem; }
+.inicio h2 { font-family: var(--font-display); font-size: clamp(1.4rem, 4vw, 2rem); color: var(--ink); }
+.inicio-sub { color: var(--ink-soft); font-size: 0.92rem; margin: 0.35rem 0 1.4rem; }
+.inicio-opcoes { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
+.inicio-opcao {
+  flex: 0 0 calc((100% - 1.5rem) / 3);
+  display: flex; flex-direction: column; align-items: center; gap: 0.45rem;
+  padding: 1.1rem 0.6rem 0.9rem; border-radius: var(--radius-md);
+  border: 1.5px solid var(--line); background: var(--surface); cursor: pointer;
+  font-family: var(--font-body); color: var(--ink); box-shadow: var(--shadow-sm);
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.inicio-opcao:hover, .inicio-opcao:focus-visible { border-color: var(--cor); transform: translateY(-2px); box-shadow: var(--shadow-md); outline: none; }
+.inicio-icone {
+  width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--cor) 14%, white); color: var(--cor);
+}
+.inicio-nome { font-weight: 700; font-size: 0.95rem; }
+.inicio-n { font-size: 0.74rem; color: var(--ink-soft); }
+.inicio-mapa {
+  margin-top: 1.3rem; display: inline-flex; align-items: center; gap: 0.5rem;
+  padding: 0.8rem 1.4rem; border-radius: 999px; border: none; cursor: pointer;
+  background: var(--primary); color: var(--primary-ink);
+  font-family: var(--font-body); font-size: 0.92rem; font-weight: 700; box-shadow: var(--shadow-md);
+}
+.inicio-mapa:hover { background: var(--primary-dark); }
+.inicio-guia {
+  margin-top: 0.8rem; background: none; border: none; cursor: pointer;
+  color: var(--primary); font-family: var(--font-body); font-size: 0.82rem; font-weight: 600; text-decoration: underline;
+}
+
+/* botão no mapa para voltar à escolha de material */
+.btn-materiais {
+  position: absolute; top: 12px; left: 56px; z-index: 500;
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.5rem 0.85rem; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink); cursor: pointer; box-shadow: var(--shadow-sm);
+  font-family: var(--font-body); font-size: 0.8rem; font-weight: 700;
+}
+.btn-materiais:hover { border-color: var(--primary); color: var(--primary); }
+.btn-materiais[hidden] { display: none; }
+body.escolhendo .btn-materiais { display: none; }
+
+@media (max-width: 768px) {
+  .inicio { align-items: flex-start; padding-top: 2rem; }
+  .inicio-logo { width: 72px; height: 72px; }
+  .inicio-opcoes { gap: 0.6rem; }
+  .inicio-opcao { flex-basis: calc((100% - 0.6rem) / 2); padding: 0.9rem 0.5rem 0.8rem; }
+  .inicio-opcao:last-child { flex-basis: 100%; flex-direction: row; justify-content: center; gap: 0.7rem; }
+  .inicio-opcao:last-child .inicio-n { margin-left: 0.2rem; }
+  .inicio-icone { width: 46px; height: 46px; }
+  .btn-materiais { left: 12px; top: 12px; }
+}
