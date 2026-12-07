@@ -331,13 +331,20 @@ function limpar() {
   PONTOS.length = 0;
 }
 
+// tela de carregamento: depois de 3 s explica que o servidor gratuito está "acordando"
+const telaCarregando = document.getElementById('carregando');
+const timerDica = setTimeout(() => telaCarregando.classList.add('demorando'), 3000);
+function esconderCarregando() {
+  clearTimeout(timerDica);
+  telaCarregando.classList.add('saindo');
+  setTimeout(() => telaCarregando.remove(), 350);
+}
+
 async function carregar() {
   const r = await api(admin ? '/api/admin/pontos/' : '/api/pontos/');
   limpar();
   if (!r.ok) {
-    const v = document.getElementById('vazio');
-    v.textContent = 'Não foi possível carregar os pontos.';
-    v.style.display = 'block';
+    mostrarVazio('<b>Não foi possível carregar os pontos.</b><span>Verifique a internet e recarregue a página.</span>');
     return;
   }
   r.data.forEach(p => { PONTOS.push(p); registrarPonto(p); });
@@ -349,6 +356,45 @@ async function carregar() {
 }
 
 function topoDaLista() { sidebar.scrollTop = 0; }
+
+// ---------- quando nenhum ponto aparece ----------
+const caixaVazio = document.getElementById('vazio');
+const caixaVazioMapa = document.getElementById('vazio-mapa');
+
+function mostrarVazio(html) {
+  [caixaVazio, caixaVazioMapa].forEach(el => { el.innerHTML = html; el.hidden = !html; });
+}
+
+function atualizarVazio(visiveis, termo) {
+  if (visiveis > 0 || admin) { mostrarVazio(''); return; }
+  const daCategoria = PONTOS.filter(p => passaStatus(p) && (tipoAtivo === 'todos' || p.tipo === tipoAtivo)).length;
+  if (daCategoria === 0) {
+    const nome = tipoAtivo === 'todos' ? 'descarte' : NOMES_TIPO[tipoAtivo].toLowerCase();
+    mostrarVazio(`<b>Ainda não temos pontos de ${esc(nome)} no mapa.</b>
+      <span>Conhece um lugar que recebe? Ajude a completar o mapa.</span>
+      <button type="button" class="btn-primario" data-vazio="sugerir">+ Sugerir ponto</button>`);
+  } else {
+    mostrarVazio(`<b>Nenhum ponto encontrado${termo ? ` para "${esc(termo)}"` : ' com esses filtros'}.</b>
+      <button type="button" class="btn-sec" data-vazio="limpar">Limpar busca e filtros</button>`);
+  }
+}
+
+function limparBuscaEFiltros() {
+  campoBusca.value = '';
+  filtrosAtivos.clear();
+  document.querySelectorAll('#lista-filtros input').forEach(i => { i.checked = false; });
+  const c = document.getElementById('contagem-filtros'); c.hidden = true;
+  aplicarFiltros();
+}
+
+[caixaVazio, caixaVazioMapa].forEach(el => {
+  L.DomEvent.disableClickPropagation(el);
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-vazio]');
+    if (!b) return;
+    if (b.dataset.vazio === 'sugerir') iniciarSugestao(); else limparBuscaEFiltros();
+  });
+});
 
 // ---------- filtros ----------
 // filtros extras com checkbox e contagem (como o "Filtrar resultados por" do Booking)
@@ -457,9 +503,7 @@ function aplicarFiltros() {
   document.getElementById('contagem').textContent = visiveis;
   document.getElementById('resumo-resultados').textContent =
     `${visiveis} ${visiveis === 1 ? 'ponto encontrado' : 'pontos encontrados'}`;
-  const v = document.getElementById('vazio');
-  v.textContent = 'Nenhum ponto encontrado com esse filtro.';
-  v.style.display = visiveis === 0 ? 'block' : 'none';
+  atualizarVazio(visiveis, termo);
   const pend = PONTOS.filter(p => p.status === 'pendente').length;
   document.getElementById('contagem-pendentes').textContent = pend;
 }
@@ -1060,6 +1104,7 @@ document.addEventListener('keydown', (e) => {
   f('modal-relatos').hidden = true;
   f('modal-correcao').hidden = true;
   f('modal-correcoes').hidden = true;
+  f('modal-instalar').hidden = true;
   fecharGuia();
   if (sugerindo) encerrarSugestao();
   if (escolhendoPosicao) { escolhendoPosicao = false; document.body.classList.remove('escolhendo'); modalPonto.hidden = false; }
@@ -1107,9 +1152,40 @@ rolagemLateral(document.getElementById('filtros'));
   admin = !!(me.ok && me.data && me.data.admin);
   atualizarModoAdmin();
   await carregar();
+  esconderCarregando();
   topoDaLista();
   abrirPontoDoLink();
   if (document.body.hasAttribute('data-abrir-login') && !admin) abrirLogin();
   else voltarParaInicio();
 })();
 window.addEventListener('hashchange', abrirPontoDoLink);
+
+// ---------- instalar como app (PWA) ----------
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
+
+const btnInstalar = document.getElementById('btn-instalar');
+const jaInstalado = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const ehIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+let pedidoInstalar = null;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  pedidoInstalar = e;
+  btnInstalar.hidden = false;
+});
+if (ehIOS && !jaInstalado) btnInstalar.hidden = false;
+
+btnInstalar.addEventListener('click', async () => {
+  if (pedidoInstalar) {
+    pedidoInstalar.prompt();
+    const { outcome } = await pedidoInstalar.userChoice;
+    pedidoInstalar = null;
+    if (outcome === 'accepted') btnInstalar.hidden = true;
+  } else if (ehIOS) {
+    document.getElementById('modal-instalar').hidden = false;
+  }
+});
+document.getElementById('instalar-fechar').addEventListener('click', () => { document.getElementById('modal-instalar').hidden = true; });
+window.addEventListener('appinstalled', () => { btnInstalar.hidden = true; toast('EcoXanxerê instalado!'); });

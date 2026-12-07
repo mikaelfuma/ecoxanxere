@@ -56,3 +56,16 @@ Com `CONFIAR_PROXY=1` o Django também entende que a conexão original era HTTPS
 Com `DEBUG=0` o site não sobe sem `SECRET_KEY` definida.
 O aviso "Versão de demonstração" vem desligado. Para mostrá-lo (ex.: testando com `seed_pontos`), defina `MODO_DEMONSTRACAO=1`.
 Na área de administração, sugestões pendentes a menos de 100 m de outro ponto do mesmo tipo aparecem como **Possível duplicado**.
+
+## Backup dos dados
+
+No modo administrador (entrando por `/admin`), o botão **Baixar backup dos dados** gera um arquivo
+`ecoxanxere-backup-AAAA-MM-DD.json` com pontos, relatos, correções e fotos.
+
+Para restaurar (por exemplo, num banco novo do Render), no seu computador:
+
+```
+set DATABASE_URL=<URL externa do banco no Render>     (Windows; no Linux/Mac use export)
+python manage.py migrate
+python manage.py loaddata ecoxanxere-backup-AAAA-MM-DD.json
+```

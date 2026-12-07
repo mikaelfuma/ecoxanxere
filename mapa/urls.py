@@ -18,5 +18,8 @@ urlpatterns = [
     path("api/admin/relatos/", views.api_admin_relatos),
     path("api/admin/relatos/<int:pk>/resolver/", views.api_admin_relato_resolver),
     path("api/admin/correcoes/", views.api_admin_correcoes),
+    path("api/admin/backup/", views.api_admin_backup),
+    path("manifest.webmanifest", views.manifest),
+    path("sw.js", views.service_worker),
     path("api/admin/correcoes/<int:pk>/<str:acao>/", views.api_admin_correcao_decidir),
 ]
